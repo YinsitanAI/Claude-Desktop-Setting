@@ -1,5 +1,5 @@
 ﻿<#
-ClaudeSetup.ps1 5.19.39 | Claude Desktop 本机与 Hyper-V 部署 | Windows PowerShell 5.1 x64
+ClaudeSetup.ps1 5.19.42 | Claude Desktop 本机与 Hyper-V 部署 | Windows PowerShell 5.1 x64
 提示“禁止运行脚本”时，请双击同目录的 ClaudeSetup.cmd 启动，不更改系统执行策略。
 用日常登录账户以管理员身份运行。脚本放在共享区外，安装需官方 MSIX，测试需同目录原版 test_gateway.py 2.3。
 虚拟机：1 → 1 用 Windows 11 x64 ISO 安装并绑定账户，正常关机后选 1 → 2 部署 Claude。
@@ -14,7 +14,7 @@ ClaudeSetup.ps1 5.19.39 | Claude Desktop 本机与 Hyper-V 部署 | Windows Powe
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('Menu', 'Install', 'SetupGateway', 'CheckGatewayConfig', 'EnableCowork', 'HyperV', 'DeployA', 'AutoWin11', 'Win11Credential', 'TestGateway', 'NativeSettings', 'GuestStart', 'GuestMap', 'GuestDisconnect', 'GuestCheck', 'GuestSetupMenu', 'GuestTestMenu', 'GuestCowork', 'CoworkUI', 'GuestBind', 'GuestBindAuto', 'Status', 'Uninstall', 'Shortcut', 'OpenVMClaude', 'GuestFocus', 'OpenRemoteApp', 'BootRemoteApp', 'PublishRemoteApp')]
+    [ValidateSet('Menu', 'Install', 'SetupGateway', 'CheckGatewayConfig', 'EnableCowork', 'HyperV', 'DeployA', 'AutoWin11', 'Win11Credential', 'TestGateway', 'NativeSettings', 'GuestStart', 'GuestMap', 'GuestDisconnect', 'GuestCheck', 'GuestSetupMenu', 'GuestTestMenu', 'GuestCowork', 'GuestUninstall', 'CoworkUI', 'GuestBind', 'GuestBindAuto', 'Status', 'Uninstall', 'Shortcut', 'OpenVMClaude', 'GuestFocus', 'OpenRemoteApp', 'BootRemoteApp', 'PublishRemoteApp')]
     [string]$Action = 'Menu',
 
     # 安装：离线包路径（相对路径按脚本文件夹解析）；不填时自动找脚本文件夹里版本最高、架构匹配的 .msix
@@ -43,7 +43,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$script:SetupVersion = '5.19.39'
+$script:SetupVersion = '5.19.42'
 # 来宾 RemoteApp 启动器版本。变化后，桌面快捷方式首次启动会请求一次 UAC 并自动同步。
 $script:LauncherVersion = '5.19.37.0'
 $BoundArgs    = $PSBoundParameters
@@ -7341,6 +7341,203 @@ function Complete-VmRemoval($Record) {
     Write-Ok '已核实虚拟机注册及受管系统盘不存在。工作区、ISO、独立导出和主机 Hyper-V 功能保持原状。'
 }
 
+# 菜单 8 补充清理。只列出名称、内容或标记能证明由本脚本创建的项目，先预览，确认后才删除。
+# VmIds 为已删除或即将删除的虚拟机（32 位编号）。留空且未指定 All 时，只查临时文件、自动测试目录和已结束的任务。脚本所在目录始终不处理。
+function Get-ClaudeLeftovers([string[]]$VmIds,[switch]$Records,[switch]$All) {
+    $list=[Collections.Generic.List[object]]::new()
+    $old=(Get-Date).AddHours(-1) # 避开正在运行的其他实例。
+    foreach ($f in @(Get-ChildItem -LiteralPath ([IO.Path]::GetTempPath()) -File -Force -ErrorAction SilentlyContinue)) {
+        if ($f.Name -match '\A(?:Claude(?:Setup|Guest)-[0-9a-f]{32}\.ps1|secpol-[0-9a-f]{32}\.inf|ClaudeBind-[0-9a-f]{32}(?:-[0-9a-f]{32})?\.(?:lnk|bin|ps1))\z' -and
+            !($f.Attributes -band 1024) -and $f.LastWriteTime -lt $old) { $list.Add([pscustomobject]@{Kind='File';Path=$f.FullName;Text="临时文件 $($f.FullName)"}) }
+    }
+    foreach ($base in [Environment]::GetFolderPath('MyDocuments'),"$Workspace\Temp") {
+        if (!$base -or ![IO.Directory]::Exists($base)) { continue }
+        foreach ($d in @(Get-ChildItem -LiteralPath $base -Directory -Force -ErrorAction SilentlyContinue)) {
+            if ($d.Name -notmatch '\ACowork-Check-[0-9a-f]{32}\z' -or ($d.Attributes -band 1024) -or $d.LastWriteTime -ge $old) { continue }
+            if (@($d.GetFileSystemInfos() | Where-Object { $_.Name -notin 'seed.txt','result.txt' -or ($_.Attributes -band 1040) -or $_.Length -gt 256 }).Count) { continue }
+            $list.Add([pscustomobject]@{Kind='Test';Path=$d.FullName;Text="Cowork 自动测试目录 $($d.FullName)"})
+        }
+    }
+    # 脚本异常退出时，一次性任务和它的状态记录会留下。跳过仍在运行的任务。
+    $busy=@()
+    foreach ($task in @(Get-ScheduledTask -TaskPath '\' -TaskName 'ClaudeSetup5-*' -ErrorAction SilentlyContinue | Where-Object TaskName -match '\AClaudeSetup5-[0-9a-f]{32}\z')) {
+        if ([string]$task.State -in 'Running','Queued') { $busy+=$task.TaskName; continue }
+        $list.Add([pscustomobject]@{Kind='Task';Path=$task.TaskName;Text="已结束的计划任务 $($task.TaskName)"})
+    }
+    $key=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\ClaudeSetup5')
+    if ($key) {
+        try {
+            foreach ($name in @($key.GetValueNames() | Where-Object { $_ -match '\AClaudeSetup5-[0-9a-f]{32}\z' -and $_ -notin $busy })) {
+                $list.Add([pscustomobject]@{Kind='Status';Path=$name;Text="任务状态记录 $name"})
+            }
+        } finally { $key.Dispose() }
+    }
+    if ($Guest -or (!$VmIds -and !$All)) { return $list.ToArray() }
+
+    $dir=Join-Path $env:LOCALAPPDATA 'ClaudeSetup5\RemoteApp'
+    foreach ($f in @(Get-ChildItem -LiteralPath $dir -File -Force -ErrorAction SilentlyContinue)) {
+        if ($f.Name -match '\AClaudeDesk-([0-9a-f]{32})-[0-9A-F]{12}\.rdp\z' -and $Matches[1] -in $VmIds -and !($f.Attributes -band 1024)) {
+            $list.Add([pscustomobject]@{Kind='File';Path=$f.FullName;Text="单窗口连接文件 $($f.FullName)"})
+        }
+    }
+    foreach ($id in $VmIds) {
+        $path=Join-Path $env:APPDATA "Microsoft\Windows\Hyper-V\Client\1.0\vmconnect.rdp.$([guid]$id).config"
+        if ([IO.File]::Exists($path)) { $list.Add([pscustomobject]@{Kind='File';Path=$path;Text="虚拟机显示配置 $path"}) }
+        if ($Records -and @(Get-ClaudeRecordNames | Where-Object { $_ -match ('\A(?:ClaudeFiles-)?'+[guid]$id+'\z') }).Count) {
+            $list.Add([pscustomobject]@{Kind='Record';Path=$id;Text="已不存在的虚拟机的加密登录记录 $([guid]$id)"})
+        }
+    }
+    $published=[string][Microsoft.Win32.Registry]::GetValue('HKEY_CURRENT_USER\Software\ClaudeSetup5','RemoteAppPublished','')
+    if (($published -split '\|')[0] -in $VmIds) { $list.Add([pscustomobject]@{Kind='Publish';Path='';Text='单窗口发布记录'}) }
+    if ($VmIds -and (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Terminal Server Client\Servers\192.168.247.2')) {
+        $list.Add([pscustomobject]@{Kind='Rdp';Path='';Text='远程桌面中 192.168.247.2 的证书信任、账户提示和已保存的密码'})
+    }
+    foreach ($link in @(Get-CleanLinks | Where-Object { $_.Path -like '*\Claude Desktop（虚拟机）.lnk' })) {
+        $list.Add([pscustomobject]@{Kind='Link';Path=$link.Path;Text="失效的桌面快捷方式 $($link.Path)";Link=$link})
+    }
+    # 正常情况下转发与防火墙规则一起移除。规则已丢失时，原流程会漏掉转发。
+    try {
+        if (!@(Get-NetFirewallRule -PolicyStore PersistentStore -ErrorAction Stop | Where-Object Name -eq "$SwitchId-Proxy").Count -and (Test-GuestProxyForward)) {
+            $list.Add([pscustomobject]@{Kind='Proxy';Path='';Text='主机代理转发 192.168.247.1:18080'})
+        }
+    } catch { Write-Note "未处理主机代理转发。$($_.Exception.Message)" }
+    foreach ($d in @(Get-ChildItem -LiteralPath 'D:\Claude\HyperV' -Directory -Force -ErrorAction SilentlyContinue)) {
+        if ($d.Name -notmatch '\AWin11Stage-[0-9a-f]{32}\z' -or ($d.Attributes -band 1024)) { continue }
+        try { $files=@($d.GetFileSystemInfos()) } catch { Write-Note "无法读取，保留 $($d.FullName)"; continue }
+        if ($files.Count -gt 1 -or ($files.Count -and ($files[0].Name -ine 'Windows11.vhdx' -or ($files[0].Attributes -band 1040)))) { Write-Note "内容不符，保留 $($d.FullName)"; continue }
+        $size=if ($files.Count) { Format-GB $files[0].Length } else { '空' }
+        $list.Add([pscustomobject]@{Kind='Stage';Path=$d.FullName;Text="中断的安装暂存盘 $($d.FullName)（$size，可能含安装密码，删除前会单独确认）"})
+    }
+    return $list.ToArray()
+}
+function Get-ClaudeRecordNames {
+    $key=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\ClaudeSetup5\AutoWin11')
+    if ($key) { try { $key.GetValueNames() } finally { $key.Dispose() } }
+}
+function Remove-ClaudeLeftovers($Items,[switch]$Vm) {
+    $left=0
+    foreach ($x in @($Items)) {
+        try {
+            if ($x.Kind -ne 'Link' -and $x.Path -match '^[a-z]:\\' -and ((Test-IsUnder $x.Path $ScriptDir) -or (Test-IsUnder $ScriptDir $x.Path))) { throw '位于脚本目录，保留。' }
+            if ($x.Kind -eq 'Stage' -and !(Confirm-NumberCode "是否永久删除虚拟磁盘文件 $($x.Path)")) { Write-Note "已保留 $($x.Path)"; continue }
+            switch ($x.Kind) {
+                'Task' { Unregister-ScheduledTask -TaskPath '\' -TaskName $x.Path -Confirm:$false -ErrorAction Stop }
+                'Status' { Remove-ItemProperty -LiteralPath 'HKCU:\Software\ClaudeSetup5' -Name $x.Path -ErrorAction Stop }
+                'File' { [IO.File]::Delete($x.Path); if ([IO.File]::Exists($x.Path)) { throw '仍存在。' } }
+                'Test' {
+                    foreach ($name in 'seed.txt','result.txt') { [IO.File]::Delete((Join-Path $x.Path $name)) }
+                    [IO.Directory]::Delete($x.Path,$false) # 不递归，出现其他文件时会失败并保留。
+                }
+                'Record' { Remove-Win11Record ([guid]$x.Path) }
+                'Publish' { Remove-ItemProperty -LiteralPath 'HKCU:\Software\ClaudeSetup5' -Name RemoteAppPublished,RemoteAppPublishError -ErrorAction SilentlyContinue }
+                'Rdp' {
+                    $base='Software\Microsoft\Terminal Server Client'
+                    [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree("$base\Servers\192.168.247.2",$false)
+                    $key=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("$base\LocalDevices",$true)
+                    if ($key) {
+                        try { foreach ($name in @($key.GetValueNames() | Where-Object { $_ -match '\A192\.168\.247\.2(?:;|\z)' })) { $key.DeleteValue($name,$false) } }
+                        finally { $key.Dispose() }
+                    }
+                    & "$env:windir\System32\cmd.exe" /d /c 'cmdkey.exe /delete:TERMSRV/192.168.247.2 >nul 2>&1' | Out-Null # 没有保存过密码时返回失败，不影响清理。
+                }
+                'Link' {
+                    [ClaudeSetup55.FileGuard]::DeleteToolLink($x.Link.Path,$x.Link.Token,$x.Link.ParentId)
+                    if (Test-Path -LiteralPath $x.Path) { throw '仍存在。' }
+                }
+                'Proxy' {
+                    & "$env:windir\System32\netsh.exe" interface portproxy delete v4tov4 listenaddress=192.168.247.1 listenport=18080 | Out-Null
+                    if (Test-GuestProxyForward) { throw '转发仍存在。' }
+                }
+                'Stage' { Remove-ClaudeStage $x.Path }
+            }
+            Write-Ok "已清理 $($x.Text)"
+        } catch { $left++; Write-Note "未能清理 $($x.Text)。$($_.Exception.Message)" }
+    }
+    if ($Vm) {
+        # 只移除已经清空的目录和注册表项，仍有内容时原样保留。
+        foreach ($dir in "$env:LOCALAPPDATA\ClaudeSetup5\RemoteApp","$env:LOCALAPPDATA\ClaudeSetup5",(Split-Path $HvRoot -Parent)) {
+            try { if ((Test-PlainDirectory $dir) -and !([IO.DirectoryInfo]$dir).GetFileSystemInfos().Length) { [IO.Directory]::Delete($dir,$false) } }
+            catch { Write-Note "保留目录 $dir。$($_.Exception.Message)" }
+        }
+        foreach ($name in 'Software\ClaudeSetup5\AutoWin11','Software\ClaudeSetup5') {
+            $key=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($name)
+            if (!$key) { continue }
+            try { $empty=!$key.ValueCount -and !$key.SubKeyCount } finally { $key.Dispose() }
+            if ($empty) { [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKey($name,$false) }
+        }
+    }
+    return $left
+}
+# 安装中断留下的暂存盘。确认没有安装在进行、未挂载且没有虚拟机使用后才删除。
+function Remove-ClaudeStage([string]$Folder) {
+    $lock=[Threading.Mutex]::new($false,'Global\ClaudeSetup5-AutoWin11')
+    $held=$false
+    try {
+        try { $held=$lock.WaitOne(0) } catch [Threading.AbandonedMutexException] { $held=$true }
+        if (!$held) { throw 'Windows 安装正在进行。' }
+        Assert-PlainPath $Folder
+        $disk="$Folder\Windows11.vhdx"
+        $folderId=Get-EntryIdentity $Folder $true
+        if ([IO.File]::Exists($disk)) {
+            foreach ($v in @(Get-VM -ErrorAction Stop)) {
+                if (@(Get-VMHardDiskDrive -VM $v -ErrorAction Stop | Where-Object { Test-IsUnder $_.Path $Folder }).Count) { throw "虚拟机 $($v.Name) 正在使用。" }
+            }
+            if ((Get-VHD -Path $disk -ErrorAction Stop).Attached) { throw '虚拟盘仍处于挂载状态。' }
+            [ClaudeSetup55.FileGuard]::DeleteAutoStage($Folder,(Get-EntryIdentity $disk $false),$folderId)
+        }
+        [ClaudeSetup55.FileGuard]::DeleteAutoStage($Folder,'',$folderId)
+    } finally { if ($held) { $lock.ReleaseMutex() }; $lock.Dispose() }
+}
+# 虚拟机被手动从 Hyper-V 删除后，共享、账户、规则和交换机会留在主机。凭创建时写入的唯一标记确认归属。
+function Get-OrphanVmId {
+    $tags=@(@(
+        Get-LocalUser -ErrorAction Stop | Where-Object Name -eq 'ClaudeFiles' | ForEach-Object { [string]$_.Description }
+        Get-SmbShare -ErrorAction Stop | Where-Object Name -eq $ShareName | ForEach-Object { [string]$_.Description }
+        Get-NetFirewallRule -PolicyStore PersistentStore -ErrorAction Stop | Where-Object Name -in $SwitchId,"$SwitchId-Proxy" | ForEach-Object { [string]$_.Description }
+        Get-VMSwitch -ErrorAction Stop | Where-Object Name -eq $SwitchId | ForEach-Object { [string]$_.Notes }
+    ) | Sort-Object -Unique)
+    if (!$tags.Count) { return }
+    if ($tags.Count -ne 1 -or $tags[0] -cnotmatch '\ACS5-([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})\z') { throw '同名共享、账户、规则或交换机的标记不一致，无法确认归属，未删除。' }
+    $id=[guid]$tags[0].Substring(4)
+    if (@(Get-VM -ErrorAction Stop | Where-Object Id -eq $id).Count) { throw '原虚拟机仍在 Hyper-V 中但名称已改变，未删除其资源。' }
+    return $id
+}
+function Remove-ClaudeOrphans {
+    $orphan=Get-OrphanVmId
+    $kept=Test-PlainDirectory $HvRoot
+    if ($orphan) {
+        $ghost=[pscustomobject]@{Id=$orphan;State='Off'}
+        $r=Get-OwnedVmResources $ghost
+    }
+    $live=@(Get-VM -ErrorAction Stop | ForEach-Object { $_.Id.ToString('N') })
+    $ids=@(@(
+        if ($orphan) { $orphan.ToString('N') }
+        Get-ClaudeRecordNames | ForEach-Object { if ($_ -match '\A(?:ClaudeFiles-)?([0-9a-f-]{36})\z') { ([guid]$Matches[1]).ToString('N') } }
+        Get-ChildItem -LiteralPath "$env:LOCALAPPDATA\ClaudeSetup5\RemoteApp" -File -ErrorAction SilentlyContinue | ForEach-Object { if ($_.Name -match '\AClaudeDesk-([0-9a-f]{32})-') { $Matches[1] } }
+        ([string][Microsoft.Win32.Registry]::GetValue('HKEY_CURRENT_USER\Software\ClaudeSetup5','RemoteAppPublished','') -split '\|')[0]
+    ) | Where-Object { $_ -match '\A[0-9a-f]{32}\z' -and $_ -notin $live } | Sort-Object -Unique)
+    # 系统盘仍在时保留加密登录记录，否则以后可能无法登录这块盘。
+    $items=@(Get-ClaudeLeftovers $ids -Records:(!$kept) -All)
+    if ($kept) { Write-Note "虚拟机已不在 Hyper-V 中，且没有本脚本的删除记录。保留 $HvRoot，请核对后自行处理。" }
+    if (!$orphan -and !$items.Count) { Write-Info '未找到受管虚拟机及可确认归属的残留。未删除任何资源。'; return }
+    Write-Step '虚拟机已不存在，将清理其残留'
+    if ($orphan) {
+        if ($r.Share) { Write-Note "加密共享 $ShareName，保留全部工作文件 $Workspace" }
+        if ($r.User) { Write-Note "专用本地账户 ClaudeFiles 及其 $($r.Aces.Count) 条工作区权限" }
+        if ($r.Rule) { Write-Note "专用防火墙规则 $SwitchId" }
+        if ($r.Proxy) { Write-Note '专用代理转发及防火墙规则' }
+        if ($r.Switch) { Write-Note "专用内部交换机 $SwitchId" }
+    }
+    foreach ($x in $items) { Write-Note $x.Text }
+    if (!(Confirm-NumberCode '确认永久清理以上残留')) { Write-Info '已取消。'; return }
+    if ($orphan) {
+        if ((Get-OrphanVmId) -ne $orphan) { throw '确认期间资源已变化，未执行。' }
+        Remove-OwnedVmResources $ghost $r
+    }
+    if (Remove-ClaudeLeftovers $items -Vm) { throw '部分残留未清理，请处理上方原因后重新运行 8 → 3。' }
+    Write-Ok '虚拟机残留已清理。'
+}
+
 function Remove-ClaudeVM {
     if ($Guest) { throw '请在主机执行。' }
     Assert-DriveD
@@ -7356,11 +7553,12 @@ function Remove-ClaudeVM {
     }
     if (!$v) {
         if (!$pending) {
-            if (Test-PlainDirectory $HvRoot) { throw "虚拟机已不在 Hyper-V 中，且没有本脚本的删除记录。不能仅凭目录名接管 $HvRoot。" }
-            Write-Info '未找到受管虚拟机或待清理的系统盘记录。未按名称删除任何资源。'
+            Remove-ClaudeOrphans
             return
         }
         Write-Note "上次已注销虚拟机 $($saved.VmId)，仅重试原记录中的磁盘、跟踪文件和空目录 $HvRoot。"
+        $items=@(Get-ClaudeLeftovers @(([guid]$saved.VmId).ToString('N')))
+        foreach ($x in $items) { Write-Note "同时清理 $($x.Text)" }
         if (!(Confirm-NumberCode '确认继续永久删除原虚拟机文件')) { return }
         Complete-VmRemoval $saved
     } else {
@@ -7374,7 +7572,9 @@ function Remove-ClaudeVM {
         if ($r.User) { Write-Note "删除专用本地账户 ClaudeFiles 和它在工作区根目录的 $($r.Aces.Count) 条专用权限。" }
         if ($r.Rule) { Write-Note "删除专用防火墙规则 $SwitchId" }
         if ($r.Switch) { Write-Note "删除专用内部交换机及对应网卡 $SwitchId" }
-        Write-Info '保留工作区、独立导出、ISO、其他虚拟机、默认交换机及主机系统功能。需要备份请取消后先选 5 → 10 → 2。'
+        $items=@(Get-ClaudeLeftovers @($plan.VM.Id.ToString('N')))
+        foreach ($x in $items) { Write-Note "同时清理 $($x.Text)" }
+        Write-Info '保留脚本文件、工作区、独立导出、ISO、其他虚拟机、默认交换机及主机系统功能。需要备份请取消后先选 5 → 10 → 2。'
         if (!(Confirm-NumberCode '已备份并确认永久删除整台虚拟机')) { Write-Info '已取消。'; return }
         $again=Get-VmRemovalPlan -AllowIdle
         if ($again.Token -cne $plan.Token) { throw '确认期间实例、磁盘或资源发生变化，未执行。' }
@@ -7415,6 +7615,7 @@ function Remove-ClaudeVM {
         Complete-VmRemoval $receipt
     }
     Remove-ItemProperty -LiteralPath $key -Name $value -ErrorAction Stop
+    if (Remove-ClaudeLeftovers $items -Vm) { throw '虚拟机已删除，但部分残留未清理。请处理上方原因后重新运行 8 → 3。' }
 }
 
 # 仅探测 HTTP CONNECT，不发送 API Key、用户数据或登录凭据。
@@ -8500,6 +8701,11 @@ function Remove-CleanExtras($Links,$Settings) {
         if (!$current -or $current.Owner -cne $now.Owner -or $current.Mac -cne $now.Mac) { throw '来宾共享参数已改变。' }
         if ($current.AutoMap) { Remove-ItemProperty -LiteralPath $now.Path -Name ShareSecret -ErrorAction Stop }
         Remove-ItemProperty -LiteralPath $now.Path -Name PrivateMac,ShareHost -ErrorAction Stop
+        # 启动器和已结束任务的状态记录。代理备份用于恢复原设置，须由主机 5 → 22 → 2 处理，此处保留。
+        foreach ($name in @((Get-Item -LiteralPath $now.Path).GetValueNames() | Where-Object { $_ -match '\A(?:RemoteAppLast|ClaudeSetup5-[0-9a-f]{32})\z' })) {
+            Remove-ItemProperty -LiteralPath $now.Path -Name $name -ErrorAction SilentlyContinue
+        }
+        if ((Get-Item -LiteralPath $now.Path).GetValueNames() -contains 'ProxyBackup') { Write-Note '来宾代理仍指向主机。如需恢复原设置，请在主机运行 5 → 22 → 2。' }
         $key=Get-Item -LiteralPath $now.Path
         if (!$key.ValueCount -and !$key.SubKeyCount) { [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKey('Software\ClaudeSetup5',$false) }
         if ((Test-Path -LiteralPath $now.Path) -and @((Get-Item -LiteralPath $now.Path).GetValueNames() | Where-Object { $_ -in 'PrivateMac','ShareHost','ShareSecret' }).Count) {
@@ -8511,40 +8717,124 @@ function Remove-CleanExtras($Links,$Settings) {
 }
 function Invoke-Uninstall {
     Write-Step '卸载与清理'
-    Write-Info '1  常规卸载与清理'
-    Write-Info '2  深度清理两种模式（含未分类数据）'
-    if (!$Guest) { Write-Note '3  删除整台虚拟机及专用共享' }
-    Write-Info '先预览，永久删除前须输入数字确认码。'
+    if ($Guest) {
+        Write-Info '1  常规卸载与清理'
+        Write-Info '2  深度清理两种模式（含未分类数据）'
+    } else {
+        Write-Info '1  清理本机      卸载本机 Claude 并清除数据，不影响虚拟机'
+        Write-Info '2  清理虚拟机    卸载虚拟机内的 Claude 并清除数据，保留虚拟机文件'
+        Write-Note '3  全部删除      包含 1 和 2，并删除整台虚拟机及其文件'
+    }
+    Write-Info '先列出清单，输入确认码后才删除。'
     switch (([string](Read-Host '选择编号，0 返回')).Trim()) {
-        '1' { Invoke-DesktopUninstall }
-        '2' { Invoke-DesktopUninstall -Deep }
-        '3' { if (!$Guest) { Remove-ClaudeVM } }
+        '1' { if ($Guest) { Invoke-DesktopUninstall } else { Invoke-DesktopUninstall -Deep -KeepVmLink } }
+        '2' { if ($Guest) { Invoke-DesktopUninstall -Deep } else { Invoke-GuestUninstall } }
+        '3' { if (!$Guest) { Invoke-FullUninstall } }
         default { return }
     }
 }
-function Invoke-DesktopUninstall([switch]$Deep) {
+# 虚拟机内的 Claude 可能在桌面或单窗口会话中，而安装和清理运行在另一个会话，需先在主机确认后关闭。取消时返回 $false。
+function Stop-GuestClaude($Session) {
+    $find={
+        param([bool]$Stop)
+        $sid=[Security.Principal.WindowsIdentity]::GetCurrent().Name
+        $apps=@(Get-Process -Name Claude -IncludeUserName -ErrorAction SilentlyContinue | Where-Object { $_.UserName -ieq $sid -and
+            $_.Path -match '(?i)\AC:\\(?:Program Files\\WindowsApps\\Claude_[0-9.]+_(?:x64|arm64|x86|neutral)__pzs8sxrjxfjjc|Users\\[^\\]+\\AppData\\(?:Local|Roaming)\\(?:Claude|Claude-3p|Packages\\Claude_pzs8sxrjxfjjc))\\' })
+        if ($Stop) {
+            $apps | Stop-Process -Force -ErrorAction SilentlyContinue
+            $apps | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 3 # 子进程还要几秒释放文件。
+        }
+        $apps.Count
+    }
+    if (Invoke-Command -Session $Session -ScriptBlock $find -ArgumentList $false -ErrorAction Stop) {
+        if ((Read-Host '虚拟机内的 Claude 正在运行，请先保存工作。1 关闭并继续 / 0 取消') -cne '1') { return $false }
+        [void](Invoke-Command -Session $Session -ScriptBlock $find -ArgumentList $true -ErrorAction Stop)
+    }
+    return $true
+}
+# 8 → 2。在虚拟机内运行同一套深度清理，预览和确认显示在主机窗口。不删除虚拟机、磁盘或来宾中的脚本。
+function Invoke-GuestUninstall {
+    $vm=Get-ManagedVM -SkipMedia
+    if ($vm.State -ne 'Running') { throw '请先用 5 → 7 启动虚拟机，等待登录桌面后再选 8 → 2。' }
+    Initialize-FileGuard
+    Write-Note '除虚拟机内的 Claude 外，还会撤销单窗口发布，并移除本机的虚拟机快捷方式和单窗口连接记录。虚拟机文件全部保留。'
+    $done=$false
+    $s=Open-GuestSession $vm
+    try {
+        Install-GuestTools $s $null -ScriptOnly
+        Assert-GuestScript $s
+        if (!(Stop-GuestClaude $s)) { return }
+        Write-Step '目标为虚拟机 ClaudeDesk。提示和结果显示在主机。'
+        $resume=$script:OwnTranscript
+        if ($resume) { Stop-Transcript | Out-Null; $script:OwnTranscript=$false }
+        try {
+            $reply=Invoke-Command -Session $s -ErrorAction Stop -ScriptBlock {
+                $ErrorActionPreference='Stop'
+                if ((Get-ExecutionPolicy) -eq 'Restricted') { Set-ExecutionPolicy RemoteSigned -Scope Process -Force }
+                & 'C:\ProgramData\ClaudeSetup5\ClaudeSetup.ps1' -Guest -Action GuestUninstall
+            }
+            $done=@($reply) -ccontains 'CS5-CLEANED'
+        } finally {
+            if ($resume) {
+                try { Start-Transcript -Path $script:TranscriptPath -Append | Out-Null; $script:OwnTranscript=$true }
+                catch { Write-Note '主机菜单日志无法续写。' }
+            }
+        }
+    } finally { Remove-PSSession $s -ErrorAction SilentlyContinue }
+    if (!$done) { Write-Info '虚拟机未清理，本机的快捷方式和连接记录保持原样。'; return }
+    try { Set-ClaudeRemoteApp -Remove }
+    catch { Write-Note "单窗口发布未撤销，可稍后运行 10 → 5。$($_.Exception.Message)" }
+    $items=@(Get-ClaudeLeftovers @($vm.Id.ToString('N')) | Where-Object { $_.Kind -in 'Link','Rdp','Publish' -or $_.Text -like '单窗口*' })
+    if (Remove-ClaudeLeftovers $items) { throw '虚拟机内已清理，但本机有部分连接残留，请处理上方原因后重试。' }
+    Write-Ok '虚拟机内的 Claude 已清理，虚拟机及其文件已保留。'
+}
+# 8 → 3。先删除虚拟机，再清理本机。两步各自列出清单并要求确认码，虚拟机未删除时不继续。
+function Invoke-FullUninstall {
+    Write-Note '将先删除整台虚拟机及其文件，再清理本机 Claude。两步各需输入一次确认码。脚本文件和工作区保留。'
+    if ((Get-Module -ListAvailable -Name Hyper-V) -and (Test-Path -LiteralPath 'D:\')) {
+        Import-Module Hyper-V -ErrorAction Stop
+        $vm=Get-ManagedVM -AllowPending -SkipMedia -Optional
+        if ($vm -and $vm.State -ne 'Off') {
+            Stop-ClaudeVM
+            if ((Get-ManagedVM -AllowPending -SkipMedia).State -ne 'Off') { Write-Info '虚拟机未关机，已停止，没有删除任何内容。'; return }
+        }
+        Remove-ClaudeVM
+        if ((Get-ManagedVM -AllowPending -SkipMedia -Optional) -or (Get-Item -LiteralPath 'HKLM:\SOFTWARE').GetValue('ClaudeSetup5.PendingVmRemoval')) {
+            Write-Info '虚拟机尚未删除，已停止，本机 Claude 保持原样。'
+            return
+        }
+    } else { Write-Info '本机未启用 Hyper-V 或没有 D 盘，跳过虚拟机。' }
+    Invoke-DesktopUninstall -Deep
+}
+function Invoke-DesktopUninstall([switch]$Deep,[switch]$KeepVmLink) {
+    $script:CleanDone=$false
     Write-Step '卸载与残留预检，仅操作当前 Windows 用户的 C 盘'
     Initialize-FileGuard
     $roots = @(Get-CleanRoots -Both)
     $pkg = Get-CleanPackage
     if ($pkg) { Write-Info "当前用户已注册 $($pkg.PackageFullName)" }
     else { Write-Info '当前用户未安装目标 MSIX。本次只检查本地残留，不会调用 Windows 卸载。' }
+    if (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'AnthropicClaude')) { Write-Note '检测到旧版 .exe 安装，不在本次范围内。请在 Windows“设置 → 应用”中卸载。' }
     $links=@()
+    $leftovers=@()
     $guestSettings=$null
     if ($Deep) {
         Write-Note '深度模式会永久删除两种模式的应用数据，含预览中的未分类项、会话工作文件、密钥及只读缓存。请先备份。'
-        Write-Info '保留工作区、工具原件、工具日志、导出备份、用户主目录 .claude、其他账户和 Hyper-V。'
+        Write-Info '保留工作区、脚本及配套文件、工具日志、导出备份、用户主目录 .claude、其他账户和 Hyper-V。'
         if (Test-ClaudeRunning) {
             if ((Read-Host '请先保存工作。1 关闭当前桌面的 Claude / 0 取消') -cne '1') { return }
             Stop-ClaudeDesktop
         }
         Assert-DesktopIdle
-        $links=@(Get-CleanLinks)
+        $links=@(Get-CleanLinks | Where-Object { !$KeepVmLink -or $_.Path -notlike '*\Claude Desktop（虚拟机）.lnk' })
         foreach ($link in $links) { Write-Note "将移除工具快捷方式 $($link.Path)" }
+        $leftovers=@(Get-ClaudeLeftovers)
+        foreach ($x in $leftovers) { Write-Note "将清理$($x.Text)" }
         $guestSettings=Get-CleanGuestSettings
         if ($guestSettings) { Write-Note "将清理 $($guestSettings.Path) 的共享参数及加密共享密码。将尝试断开匹配的专用 Z: 映射，请先关闭共享文件。保留 Windows 凭据管理器中的密码。" }
     }
-    $hasExtras = $links.Count -gt 0 -or $null -ne $guestSettings
+    $hasExtras = $links.Count -gt 0 -or $leftovers.Count -gt 0 -or $null -ne $guestSettings
     $plans = @{}
     $blocked = @{}
     $available=0
@@ -8569,6 +8859,7 @@ function Invoke-DesktopUninstall([switch]$Deep) {
         if ($blocked.Count -or @($plans.Values | Where-Object { $_.Problems.Count }).Count) { throw '没有可安全删除的项目，部分路径未通过检查。请核对上方原因。' }
         if ($protected) { Write-Note '仅剩保护项及其父目录。本次没有可清理内容，未作改动。' }
         else { Write-Ok '当前用户未安装目标 MSIX，指定范围内未发现残留。' }
+        $script:CleanDone=$true
         return
     }
     if ($Deep) { $mode='DEEP' }
@@ -8627,6 +8918,7 @@ function Invoke-DesktopUninstall([switch]$Deep) {
     }
     if ($pkg) { Write-Note "将为当前用户卸载 $($pkg.PackageFullName)，系统可一并移除包内全部数据。" }
     if (!(Confirm-NumberCode '已备份并确认永久卸载或清理所列内容')) { Write-Info '已取消，没有删除。'; return }
+    $script:CleanDone=$true # 之后的失败会抛出错误，不会被当作完成。
 
     Assert-DesktopIdle
     foreach ($dir in $scope) {
@@ -8665,6 +8957,7 @@ function Invoke-DesktopUninstall([switch]$Deep) {
     if ($hasExtras) {
         Assert-DesktopIdle
         if (Get-CleanPackage) { throw '应用重新注册，保留工具入口。' }
+        $left += Remove-ClaudeLeftovers $leftovers
         $left += Remove-CleanExtras $links $guestSettings
     }
     Write-Step '复核本次所选的 C 盘范围'
@@ -10119,16 +10412,223 @@ function Get-StepTags {
 }
 
 
+# 1 → 4。官方固定地址会跳转到最新离线包，跳转地址里带版本号，因此只读跳转头即可检查更新。
+function ConvertTo-FullVersion([version]$V) {
+    return [version]::new($V.Major,$V.Minor,[Math]::Max(0,$V.Build),[Math]::Max(0,$V.Revision))
+}
+function Open-ClaudeUrl([string]$Url,$Proxy,[long]$From=0,[switch]$HeadOnly) {
+    $request=[Net.HttpWebRequest][Net.WebRequest]::Create($Url)
+    $request.UserAgent="ClaudeSetup/$script:SetupVersion"
+    $request.AllowAutoRedirect=!$HeadOnly
+    $request.Timeout=30000
+    $request.ReadWriteTimeout=60000
+    if ($Proxy) { $request.Proxy=$Proxy } # 未指定时使用 Windows 系统代理。
+    if ($From -gt 0) { $request.AddRange($From) }
+    return $request.GetResponse()
+}
+function Get-ClaudeLatestUrl {
+    $arch=if ((Get-OsArch) -eq 'arm64') { 'arm64' } else { 'x64' }
+    return "https://claude.ai/api/desktop/win32/$arch/offline/latest/redirect"
+}
+function Get-ClaudeLatest {
+    $url=Get-ClaudeLatestUrl
+    $proxy=$null
+    $reply=$null
+    try { $reply=Open-ClaudeUrl $url $null -HeadOnly }
+    catch {
+        $web=$_.Exception.GetBaseException() -as [Net.WebException]
+        if ($web -and $web.Response) {
+            $code=[int]$web.Response.StatusCode
+            $web.Response.Dispose()
+            throw "官方更新地址返回 HTTP $code。"
+        }
+        # 只有完全连不上时，才改用本机已有的 10808 代理。
+        try { Assert-HttpProxy '127.0.0.1' 10808 } catch { throw '无法连接官方更新地址，请检查网络或 Windows 系统代理。' }
+        $proxy=[Net.WebProxy]::new('http://127.0.0.1:10808')
+        try { $reply=Open-ClaudeUrl $url $proxy -HeadOnly }
+        catch { throw "通过本机代理访问官方更新地址失败。$($_.Exception.GetBaseException().Message)" }
+    }
+    try { $code=[int]$reply.StatusCode; $location=[string]$reply.Headers['Location'] } finally { $reply.Dispose() }
+    if ($code -notin 301,302,303,307,308 -or !$location) { throw "官方更新地址未返回下载位置（HTTP $code）。" }
+    $target=[uri]::new([uri]$url,$location)
+    if ($target.Scheme -ne 'https' -or $target.Host -notmatch '(?:\A|\.)(?:claude\.ai|anthropic\.com)\z') { throw "下载位置不是 Anthropic 官方域名，已停止：$($target.Host)" }
+    $found=@([regex]::Matches($target.AbsolutePath,'(?<![0-9.])[0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?(?![0-9])') | ForEach-Object Value)
+    if (!$found.Count) { throw '下载位置中没有版本号，官方格式可能已改变。' }
+    [pscustomobject]@{Version=(ConvertTo-FullVersion $found[-1]);Text=$found[-1];Url=$target.AbsoluteUri;Proxy=$proxy;Path=''}
+}
+# 下载到脚本目录。断线自动续传，未完成的文件以 .partial 结尾，不会被当成安装包。
+function Save-ClaudePackage($Latest) {
+    if ($Latest.Path) { return $Latest.Path }
+    foreach ($f in @(Get-ChildItem -LiteralPath $ScriptDir -File -Force | Where-Object Extension -ieq '.msix')) {
+        try { $m=Read-MsixIdentity $f.FullName } catch { continue }
+        if ($m.Name -eq $PkgName -and $m.Arch -in (Get-OsArch),'neutral' -and (ConvertTo-FullVersion $m.Version) -eq $Latest.Version) { Write-Ok "已有最新安装包 $($f.Name)，不重复下载。"; return $f.FullName }
+    }
+    $arch=if ((Get-OsArch) -eq 'arm64') { 'arm64' } else { 'x64' }
+    $path=Join-Path $ScriptDir "Claude-offline-win32-$arch-$($Latest.Text).msix"
+    if (Test-Path -LiteralPath $path) { throw "已有同名文件但无法识别为该版本，请移走后重试：$path" }
+    $part="$path.partial"
+    Write-Step "下载 Claude Desktop $($Latest.Text) 离线包（有好几 GB，中断后重新运行可续传）"
+    $total=-1L
+    $stall=0
+    while ($true) {
+        $have=if ([IO.File]::Exists($part)) { ([IO.FileInfo]$part).Length } else { 0L }
+        if ($total -gt 0 -and $have -ge $total) { break }
+        $reply=$in=$out=$null
+        try {
+            $reply=Open-ClaudeUrl $Latest.Url $Latest.Proxy $have
+            if ($reply.ResponseUri.Scheme -ne 'https' -or $reply.ResponseUri.Host -notmatch '(?:\A|\.)(?:claude\.ai|anthropic\.com)\z') { throw [InvalidOperationException]::new('下载被转到非官方域名，已停止。') }
+            $resume=$have -gt 0 -and [int]$reply.StatusCode -eq 206
+            if (!$resume) { $have=0L }
+            if ($reply.ContentLength -le 0) { throw [InvalidOperationException]::new('服务器未返回文件大小。') }
+            $total=$have+$reply.ContentLength
+            if ([IO.DriveInfo]::new($ScriptDir.Substring(0,2)).AvailableFreeSpace -lt ($total-$have+1GB)) { throw [InvalidOperationException]::new("脚本所在磁盘空间不足，还需 $(Format-GB ($total-$have+1GB))。") }
+            $in=$reply.GetResponseStream()
+            $out=[IO.File]::Open($part,$(if ($resume) { [IO.FileMode]::Append } else { [IO.FileMode]::Create }),[IO.FileAccess]::Write,[IO.FileShare]::Read)
+            $buffer=[byte[]]::new(1MB)
+            $clock=[Diagnostics.Stopwatch]::StartNew()
+            while (($n=$in.Read($buffer,0,$buffer.Length)) -gt 0) {
+                $out.Write($buffer,0,$n)
+                $have+=$n
+                $stall=0
+                if ($clock.ElapsedMilliseconds -ge 1000) {
+                    Write-Progress -Activity '下载 Claude Desktop' -Status "$(Format-GB $have) / $(Format-GB $total)" -PercentComplete ([Math]::Min(100,[int](100*$have/$total)))
+                    $clock.Restart()
+                }
+            }
+            if ($have -lt $total) { throw [IO.IOException]::new('服务器提前结束了传输。') }
+        } catch {
+            $why=$_.Exception.GetBaseException()
+            $web=$why -as [Net.WebException]
+            $code=if ($web -and $web.Response) { [int]$web.Response.StatusCode } else { 0 }
+            $range=if ($code -eq 416) { [string]$web.Response.Headers['Content-Range'] } else { '' }
+            if ($web -and $web.Response) { $web.Response.Dispose() }
+            if ($range -eq "bytes */$have") { $total=$have; continue } # 上次已下载完整，只是没有改名。
+            if ($code -eq 404) { throw '新版本已公布，但离线包还没有上线。请稍后重试。' }
+            if ($code -eq 416) { if ($out) { $out.Dispose(); $out=$null }; [IO.File]::Delete($part) }
+            elseif ($why -is [InvalidOperationException] -and !$web) { throw $why.Message }
+            elseif ($code -in 401,403) { throw "服务器拒绝下载（HTTP $code）。" }
+            if (++$stall -ge 6) { throw "下载多次中断，已保留进度，稍后重新运行 1 → 4 可续传。$($why.Message)" }
+            Write-Note "下载中断，5 秒后自动续传（第 $stall 次）。"
+            Start-Sleep -Seconds 5
+        } finally {
+            if ($out) { $out.Dispose() }
+            if ($in) { $in.Dispose() }
+            if ($reply) { $reply.Dispose() }
+            Write-Progress -Activity '下载 Claude Desktop' -Completed
+        }
+    }
+    try { $m=Read-MsixIdentity $part }
+    catch { [IO.File]::Delete($part); throw '下载的文件不完整或已损坏，已删除，请重试。' }
+    if ($m.Name -ne $PkgName -or $m.Arch -notin (Get-OsArch),'neutral' -or (ConvertTo-FullVersion $m.Version) -ne $Latest.Version) { throw "下载内容与预期版本不符，未安装。请核对 $part" }
+    [IO.File]::Move($part,$path)
+    Write-Ok "已下载 $path"
+    return $path
+}
+function Get-GuestClaudeVersion($Session) {
+    $v=Invoke-Command -Session $Session -ArgumentList $PkgFamily -ErrorAction Stop -ScriptBlock {
+        param($family)
+        Get-AppxPackage -Name Claude | Where-Object PackageFamilyName -eq $family | ForEach-Object { [string]$_.Version }
+    }
+    if ($v) { return (@($v) | ForEach-Object { ConvertTo-FullVersion $_ } | Sort-Object -Descending | Select-Object -First 1) }
+}
+function Update-GuestClaude($Session,[string]$Path) {
+    Assert-LocalInput $Path
+    $m=Read-MsixIdentity $Path
+    if ($m.Arch -notin 'x64','neutral' -or $m.Publisher -notmatch 'Anthropic' -or (Test-IsUnder $Path $Workspace)) { throw '请在共享区外准备正确的 x64 MSIX。' }
+    $m | Add-Member -NotePropertyName SHA256 -NotePropertyValue (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash
+    Test-MsixSignature $Path
+    if (!(Stop-GuestClaude $Session)) { throw '已取消，虚拟机未更新。' }
+    Write-Info '正在把安装包传入虚拟机，文件较大，请耐心等待。'
+    Install-GuestTools $Session $m
+    Assert-GuestScript $Session
+    if (!(Stop-GuestClaude $Session)) { throw '已取消，虚拟机未更新。' } # 传输期间可能又被打开。
+    Invoke-Command -Session $Session -ErrorAction Stop -ScriptBlock {
+        & "$env:windir\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File 'C:\ProgramData\ClaudeSetup5\ClaudeSetup.ps1' -Guest -Action Install | Out-Host
+        if ($LASTEXITCODE -eq 3010) { Write-Host '    请重启虚拟机内的 Windows 后再使用。' }
+        elseif ($LASTEXITCODE -ne 0) { throw '虚拟机内更新未通过，请查看上方原因。' }
+    }
+    if ((Get-GuestClaudeVersion $Session) -lt (ConvertTo-FullVersion $m.Version)) { throw '更新后虚拟机内的版本仍低于安装包。' }
+}
+function Invoke-ClaudeUpdate {
+    Write-Step '程序更新'
+    Write-Info '正在检查官方最新版本。'
+    $online=$true
+    try { $latest=Get-ClaudeLatest }
+    catch {
+        $online=$false
+        Write-Note "未能自动检查更新。$($_.Exception.Message)"
+        try {
+            $m=Find-Msix
+            $latest=[pscustomobject]@{Version=(ConvertTo-FullVersion $m.Version);Text=[string]$m.Version;Url='';Proxy=$null;Path=$m.Path}
+            Write-Note "改用脚本文件夹中的安装包 $($m.Version)，它不一定是最新版本。"
+        } catch { $latest=$null }
+    }
+    $s=$null
+    $native=$guestVersion=$null
+    $failed=@()
+    $updated=$false
+    try {
+        if ($latest) {
+            Write-Info "$(if ($online) { '最新版本' } else { '安装包  ' })  $($latest.Version)"
+            $pkg=Get-InstalledClaude
+            if ($pkg) { $native=ConvertTo-FullVersion $pkg.Version; Write-Info "本机      $native" } else { Write-Info '本机      未安装' }
+            if ((Get-Module -ListAvailable -Name Hyper-V) -and (Test-Path -LiteralPath 'D:\')) {
+                try {
+                    Import-Module Hyper-V -ErrorAction Stop
+                    $vm=Get-ManagedVM -SkipMedia -Optional
+                    if ($vm -and $vm.State -eq 'Off' -and (Read-Host '虚拟机未启动。1 启动并一起检查 / 0 只检查本机') -ceq '1') { $vm=Start-ClaudeVM -RemoteApp }
+                    if ($vm -and $vm.State -eq 'Running') {
+                        $s=Open-GuestSession $vm -AutoBind
+                        $guestVersion=Get-GuestClaudeVersion $s
+                        Write-Info "虚拟机    $(if ($guestVersion) { $guestVersion } else { '未安装' })"
+                    } elseif ($vm) { Write-Info '虚拟机    未启动，本次不检查' }
+                } catch { Write-Note "本次未检查虚拟机。$($_.Exception.Message)" }
+            }
+            $doNative=$native -and $native -lt $latest.Version
+            $doGuest=$guestVersion -and $guestVersion -lt $latest.Version
+            if (!$native -and !$guestVersion) { Write-Info '没有找到可更新的 Claude Desktop。首次安装请用 1 → 2（虚拟机）或 1 → 3（本机）。'; return }
+            if ($doNative -or $doGuest) {
+                $file=$null
+                try { $file=Save-ClaudePackage $latest }
+                catch { Write-Note "自动下载未完成。$($_.Exception.Message)"; $failed+='下载' }
+                if ($file -and $doNative) {
+                    $keep=$script:MsixPath
+                    try { $script:MsixPath=$file; Invoke-Install; $updated=$true; Write-Ok "本机已更新到 $($latest.Version)。" }
+                    catch { Write-Note "本机未更新。$($_.Exception.Message)"; $failed+='本机' }
+                    finally { $script:MsixPath=$keep }
+                }
+                if ($file -and $doGuest) {
+                    try { Update-GuestClaude $s $file; $updated=$true; Write-Ok "虚拟机已更新到 $($latest.Version)。" }
+                    catch { Write-Note "虚拟机未更新。$($_.Exception.Message)"; $failed+='虚拟机' }
+                }
+            } elseif ($online) { Write-Ok '已检查的 Claude Desktop 都是最新版本，不需要更新。' }
+            else { Write-Info '已安装的版本不低于脚本文件夹中的安装包。' }
+        }
+    } finally { if ($s) { Remove-PSSession $s -ErrorAction SilentlyContinue } }
+    if ((!$online -and !$updated) -or $failed -contains '下载') {
+        $url=Get-ClaudeLatestUrl
+        Write-Info "可以手动下载：用浏览器打开 $url"
+        Write-Info "把下载的 .msix 放进 $ScriptDir，再运行 1 → 4。"
+        if ((Read-Host '1 现在用浏览器打开 / 0 跳过') -ceq '1') { Start-Process -FilePath 'explorer.exe' -ArgumentList ('"'+$url+'"') }
+        return
+    }
+    if ($failed.Count) { throw "以下项目未更新：$($failed -join '、')。请处理上方原因后重新运行 1 → 4，已下载的安装包会直接使用。" }
+    Write-Note '模型名称不随程序更新。如需使用最新模型，请进入“设置中转”选 1 正式设置，脚本会重新检测并更新模型列表。'
+    if ((Read-Host '1 现在进入设置中转 / 0 返回') -ceq '1') { Invoke-GatewayMenuTarget GuestSetupMenu }
+}
+
 function Show-InstallMenu {
     if ($Guest) { Invoke-Install; return }
     Write-Step '安装与部署'
     Write-Info '1  自动安装 Windows 11 虚拟机'
     Write-Info '2  在虚拟机部署 Claude（复用已验证的登录账户）'
     Write-Info '3  在本机安装 Claude'
+    Write-Info '4  程序更新（本机 / 虚拟机，自动下载最新离线包）'
     switch (([string](Read-Host '选择编号，0 返回')).Trim()) {
         '1' { Invoke-Win11Automatic -Interactive }
         '2' { Invoke-HyperDeployment -AutoBind }
         '3' { Invoke-NativeSetup }
+        '4' { Invoke-ClaudeUpdate }
         default { return }
     }
 }
@@ -12095,8 +12595,8 @@ if ($Action -eq 'CoworkUI') {
 }
 
 # 由主机同步调用，沿用已验证的来宾用户和主机输入输出。勿在来宾启动第二份转录。
-if ($Action -in 'GuestSetupMenu','GuestTestMenu','GuestCowork') {
-    if (!$Guest -or !(Test-IsAdmin) -or (Test-NeedsHostSwitch)) { throw '请从主机菜单 2、3 或 4 选择虚拟机。' }
+if ($Action -in 'GuestSetupMenu','GuestTestMenu','GuestCowork','GuestUninstall') {
+    if (!$Guest -or !(Test-IsAdmin) -or (Test-NeedsHostSwitch)) { throw '请从主机菜单 2、3、4 或 8 选择虚拟机。' }
     Assert-SameUser
     Assert-LocalInput $PSCommandPath
     Assert-PlainPath $LogDir
@@ -12105,6 +12605,11 @@ if ($Action -in 'GuestSetupMenu','GuestTestMenu','GuestCowork') {
         if ($Action -eq 'GuestCowork') {
             Invoke-LocalCowork
             if (!$script:Baseline) { throw '未完成来宾 Cowork 磁盘验收。' }
+        }
+        elseif ($Action -eq 'GuestUninstall') {
+            $script:MainSha=(Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256 -ErrorAction Stop).Hash
+            Invoke-DesktopUninstall -Deep
+            if ($script:CleanDone) { 'CS5-CLEANED' }
         }
         else { Invoke-GatewayMenuTarget $Action }
     } finally { $script:InitialKey=$null; $script:SessionKey=$null }
