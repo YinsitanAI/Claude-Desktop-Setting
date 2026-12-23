@@ -1,5 +1,5 @@
 ﻿<#
-ClaudeSetup.ps1 5.19.42 | Claude Desktop 本机与 Hyper-V 部署 | Windows PowerShell 5.1 x64
+ClaudeSetup.ps1 5.19.46 | Claude Desktop 本机与 Hyper-V 部署 | Windows PowerShell 5.1 x64
 提示“禁止运行脚本”时，请双击同目录的 ClaudeSetup.cmd 启动，不更改系统执行策略。
 用日常登录账户以管理员身份运行。脚本放在共享区外，安装需官方 MSIX，测试需同目录原版 test_gateway.py 2.3。
 虚拟机：1 → 1 用 Windows 11 x64 ISO 安装并绑定账户，正常关机后选 1 → 2 部署 Claude。
@@ -43,7 +43,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$script:SetupVersion = '5.19.42'
+$script:SetupVersion = '5.19.46'
 # 来宾 RemoteApp 启动器版本。变化后，桌面快捷方式首次启动会请求一次 UAC 并自动同步。
 $script:LauncherVersion = '5.19.37.0'
 $BoundArgs    = $PSBoundParameters
@@ -1924,7 +1924,7 @@ function Get-ManagedVM([switch]$Optional,[switch]$AllowPending,[switch]$SkipMedi
     Assert-DriveD
     $list = @(Get-VM -ErrorAction Stop | Where-Object { $_.Name -eq $HvName })
     if (!$list.Count -and $Optional) { return }
-    if ($list.Count -ne 1) { throw '找不到唯一受管虚拟机。请先运行 5 → 20。' }
+    if ($list.Count -ne 1) { throw '找不到唯一受管虚拟机。重装过主机系统时请用 1 → 5 恢复，首次安装请运行 5 → 20。' }
     $v = $list[0]
     $pending = $v.Notes -ceq ('ClaudeSetup/5 pending '+$v.Id)
     if ($v.Generation -ne 2 -or (!$pending -and $v.Notes -cne ('ClaudeSetup/5 '+$v.Id))) { throw '同名虚拟机未通过标记校验，拒绝接管。' }
@@ -5167,7 +5167,7 @@ function Request-Win11ImageAccount([guid]$VmId,$Record,[switch]$AutoBind) {
                     Copy-VMFile -VM $target -FileSource Host -SourcePath $copy -DestinationPath $scriptPath -ErrorAction Stop
                     break
                 } catch {
-                    if (!$changed -or $i -ge 4) { throw "Copy-VMFile 未能复制绑定脚本。$($_.Exception.Message) 已有密码时可用 5 → 19 → 2 直接绑定。" }
+                    if (!$changed -or $i -ge 4 -or $_.Exception.Message -match '0x80070005') { throw "Copy-VMFile 未能复制绑定脚本。$($_.Exception.Message) 已有密码时可用 5 → 19 → 2 直接绑定。" }
                     Start-Sleep -Seconds 2
                     $target=Get-Win11LogonTarget $VmId $Record
                     if ($target.State -ne 'Running') { throw '虚拟机已停止。' }
@@ -5243,7 +5243,7 @@ function Request-Win11ImageAccount([guid]$VmId,$Record,[switch]$AutoBind) {
     }
 }
 
-function Enable-ExistingWin11Logon([guid]$DeploymentVmId=[guid]::Empty,[switch]$AutoBind) {
+function Enable-ExistingWin11Logon([guid]$DeploymentVmId=[guid]::Empty,[switch]$AutoBind,[switch]$Manual) {
     if ($Guest) { throw '请在安装 ClaudeDesk 的主机账户下运行。' }
     $lock=[Threading.Mutex]::new($false,'Global\ClaudeSetup5-AutoWin11')
     $held=$false
@@ -5264,6 +5264,8 @@ function Enable-ExistingWin11Logon([guid]$DeploymentVmId=[guid]::Empty,[switch]$
             if ($AutoBind) {
                 Write-Info '正在自动识别当前本地管理员。仅当原密码为空时设置主机预设密码。'
                 Write-Info '首次登录由镜像启动一次性绑定，无需打开桌面入口或操作鼠标。'
+            } elseif ($Manual) {
+                Write-Info '请在弹出的窗口中输入虚拟机原来的账户和密码。验证通过后由当前主机用户加密保存，不重置来宾密码。'
             } else {
                 if ($record.AdminAnswer) { Write-Info '1  继续核验 Administrator 并绑定（不复制来宾脚本）' }
                 else { Show-Win11ImageAccountHelp; Write-Info '1  自动识别账户并绑定' }
@@ -5280,7 +5282,7 @@ function Enable-ExistingWin11Logon([guid]$DeploymentVmId=[guid]::Empty,[switch]$
         }
         Write-Note '自动登录会让能打开虚拟机控制台的人直接使用本地管理员桌面。仅在可信主机上启用。'
         if ($target.State -eq 'Off') { Write-Info '将启动虚拟机进行设置，不会重装或自动重启。' }
-        $choice=if ($AutoBind) { '1' } else { ([string](Read-Host $prompt)).Trim() }
+        $choice=if ($AutoBind) { '1' } elseif ($Manual) { '2' } else { ([string](Read-Host $prompt)).Trim() }
         if ($deploy -and $choice -eq '3') { return 'ONCE' }
         $detect=($record.ImageSetup -and $choice -eq '1')
         if ($record.AdminAnswer -and $choice -eq '1') { Start-Win11Desktop $target $record; return }
@@ -5307,8 +5309,15 @@ function Enable-ExistingWin11Logon([guid]$DeploymentVmId=[guid]::Empty,[switch]$
         } while ($true)
         if ($record.ImageSetup -or $update) {
             if ($detect) {
-                $binding=Request-Win11ImageAccount $vmId $record -AutoBind:$AutoBind
-                if (!$binding) { return }
+                try { $binding=Request-Win11ImageAccount $vmId $record -AutoBind:$AutoBind }
+                catch {
+                    if ($AutoBind -or $_.Exception.Message -notlike 'Copy-VMFile 未能复制绑定脚本*') { throw }
+                    Write-Note '无法把自动识别程序送入虚拟机，改为手动输入账户和密码。'
+                    $detect=$false
+                }
+                if ($detect -and !$binding) { return }
+            }
+            if ($detect) {
                 $record.Credential=$binding.Credential
                 $name=$record.Credential.UserName
             } elseif ($update) {
@@ -5316,7 +5325,7 @@ function Enable-ExistingWin11Logon([guid]$DeploymentVmId=[guid]::Empty,[switch]$
                 $record.Credential.Password.Dispose()
                 $record.Credential=[pscredential]::new($name,(Read-Host "输入 $name 当前的来宾密码" -AsSecureString))
             } else {
-                $supplied=Get-Credential -Message '在来宾中运行 whoami 核对用户，填写 .\用户名 和来宾本地管理员的非空密码。'
+                $supplied=Get-Credential -UserName '.\Administrator' -Message '在来宾中运行 whoami 核对用户，填写 .\用户名 和来宾本地管理员的非空密码。'
                 if (!$supplied) { return }
                 $name=$supplied.UserName
                 if ($name -notmatch '\\') { $name='.\'+$name }
@@ -7675,8 +7684,14 @@ function Set-GuestUserProxy([string]$Tag,[bool]$Disable=$false) {
     $resume=$backup -and !$Disable -and $cfg.ProxyEnable -eq 0
     if ($backup) {
         $prior=ConvertFrom-Json -InputObject $backup
-        if ($prior.Tag -cne $Tag -or $cfg.ProxyServer -ne $endpoint -or $cfg.AutoConfigURL -or $cfg.ProxyEnable -notin 0,1) {
-            throw '来宾代理已由其他配置更改，未覆盖。请核对来宾 Windows 代理设置。'
+        if ($cfg.ProxyServer -ne $endpoint -or $cfg.AutoConfigURL -or $cfg.ProxyEnable -notin 0,1) {
+            throw "来宾代理已由其他配置更改，未覆盖。当前代理服务器 $($cfg.ProxyServer)，自动配置脚本 $(if ($cfg.AutoConfigURL) { '已启用' } else { '无' })。如不再需要，请在虚拟机的 Windows 代理设置中关闭后重试。"
+        }
+        if ($prior.Tag -cne $Tag) {
+            # 用 1 → 5 重建后虚拟机 ID 会改变。代理仍是本脚本写入的地址时，只更新归属，保留原始设置的备份。
+            if ($prior.Tag -cnotmatch '\ACS5-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\z') { throw '来宾代理备份记录异常，未覆盖。' }
+            $prior.Tag=$Tag
+            Set-ItemProperty -LiteralPath $record -Name ProxyBackup -Value (ConvertTo-Json -InputObject $prior -Compress) -ErrorAction Stop
         }
     } elseif ($Disable) { return }
     elseif ($cfg.ProxyEnable -or $cfg.AutoConfigURL) { throw '来宾已有启用的代理或 PAC，未替换。请先核对来宾网络设置。' }
@@ -9080,6 +9095,25 @@ function Set-GuestClaudeRemoteApp([guid]$VmId,[bool]$Remove,[string]$HostFont=''
     if ($env:ProgramFiles -ine 'C:\Program Files' -or ([IO.File]::GetAttributes($env:ProgramFiles) -band 1024)) { throw '来宾程序目录不符合预期。' }
     $old=if (Test-Path -LiteralPath $key) { Get-ItemProperty -LiteralPath $key }
     $rule=@(Get-NetFirewallRule -PolicyStore PersistentStore -ErrorAction Stop | Where-Object Name -eq $ruleName)
+    # 用 1 → 5 重建后虚拟机 ID 会改变。旧发布确属本脚本时转到当前 ID，保留原画质等备份值。网卡已更换，防火墙规则重新建立。
+    $stale=@(@([string]$old.CS5Owner)+@($rule | ForEach-Object { [string]$_.Description }) | Where-Object { $_ -and $_ -cne $tag } | Select-Object -Unique)
+    if ($rule.Count -le 1 -and $stale.Count -eq 1 -and $stale[0] -cmatch '\ACS5-RemoteApp-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\z') {
+        if ($old -and $old.CS5Owner -ceq $stale[0]) {
+            $oldExe="C:\Program Files\$($stale[0]).exe"
+            if ($old.Path -notin $oldExe,$exe -or $old.VPath -notin $oldExe,$exe) { throw '旧 RemoteApp 发布的路径已改变，未接管。' }
+            if ([IO.File]::Exists($oldExe)) {
+                if (([IO.File]::GetAttributes($oldExe) -band 1040) -or (Get-FileHash -LiteralPath $oldExe).Hash -ine $old.CS5Hash) { throw '旧 RemoteApp 启动器内容已改变，未接管。' }
+                Get-Process -Name $stale[0] -ErrorAction SilentlyContinue | Stop-Process -Force -PassThru -ErrorAction SilentlyContinue | Wait-Process -Timeout 5 -ErrorAction SilentlyContinue
+                if (![IO.File]::Exists($exe)) { [IO.File]::Copy($oldExe,$exe) }
+            }
+            foreach ($name in 'Path','VPath') { Set-ItemProperty -LiteralPath $key -Name $name -Value $exe -ErrorAction Stop }
+            Set-ItemProperty -LiteralPath $key -Name CS5Owner -Value $tag -ErrorAction Stop
+            [IO.File]::Delete($oldExe)
+            $old=Get-ItemProperty -LiteralPath $key
+        }
+        if ($rule.Count -and $rule[0].Description -ceq $stale[0]) { $rule[0] | Remove-NetFirewallRule -ErrorAction Stop; $rule=@() }
+        Write-Host '    已将原有 RemoteApp 发布转到重建后的虚拟机。'
+    }
     if ($rule.Count -and ($rule.Count -ne 1 -or $rule[0].Description -cne $tag)) { throw '来宾防火墙规则重名，未接管。' }
     if ($old -and ($old.CS5Owner -cne $tag -or $old.Path -ine $exe -or $old.VPath -ine $exe -or
         $old.CommandLineSetting -ne 0 -or $old.RequiredCommandLine -ne '' -or (Get-ChildItem -LiteralPath $key))) {
@@ -9120,6 +9154,7 @@ function Set-GuestClaudeRemoteApp([guid]$VmId,[bool]$Remove,[string]$HostFont=''
             $before=if ($present) { $utf8.GetString([IO.File]::ReadAllBytes($file)) } else { '' }
             $nl=[Environment]::NewLine
             $mark="# $tag WindInput"
+            if ($before -cmatch '# CS5-RemoteApp-[0-9a-f-]{36} WindInput') { $mark=$Matches[0] } # 重建前写入的规则仍按原标记识别。
             if (!$Enable -and !$before.Contains($mark)) { return }
             $block=@('[[apps]]','process = "Claude.exe"',"host_render = true $mark",'') -join $nl
             $field="host_render = true $mark field$nl"
@@ -10617,6 +10652,231 @@ function Invoke-ClaudeUpdate {
     if ((Read-Host '1 现在进入设置中转 / 0 返回') -ceq '1') { Invoke-GatewayMenuTarget GuestSetupMenu }
 }
 
+# 1 → 5。重装主机系统后，虚拟机文件仍在 D 盘，但 Hyper-V 登记、虚拟 TPM 证书和账户绑定记录已随旧系统丢失。
+# 每一步先核对现状，已完成的会跳过，中断后可重新运行。不新建、不移动、不删除虚拟磁盘。
+function Find-LostClaudeVM {
+    $root=Split-Path $HvRoot -Parent
+    Write-Step "搜索可恢复的虚拟机   $root"
+    if (!(Test-Path -LiteralPath $root -PathType Container)) { throw "没有找到目录 $root。" }
+    $all=@(Get-ChildItem -LiteralPath $root -Recurse -File -Force -ErrorAction SilentlyContinue)
+    $configs=@($all | Where-Object { $_.Extension -ieq '.vmcx' -and $_.BaseName -match '\A[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\z' -and !(Test-IsUnder $_.FullName "$HvRoot\Checkpoints") })
+    foreach ($f in $all | Where-Object Extension -in '.vhdx','.avhdx') { Write-Info "磁盘  $($f.FullName)  $(Format-GB $f.Length)" }
+    if (!$configs.Count) { throw '没有找到虚拟机配置文件（.vmcx），无法重新注册。请保留磁盘文件，它仍可能用于新建虚拟机或取出资料。' }
+    $good=@()
+    foreach ($f in $configs) {
+        Write-Info "配置  $($f.FullName)"
+        if (!(Test-IsUnder $f.FullName $HvRoot)) { Write-Note "不在 $HvRoot 中，不能直接注册。如确认是原来的虚拟机，请把整个文件夹移回并改回原名。"; continue }
+        try {
+            $report=Compare-VM -Path $f.FullName -Register -ErrorAction Stop
+            if ($report.VM.Name -ceq $HvName -and $report.VM.Id -eq [guid]$f.BaseName -and $report.VM.Notes -ceq ('ClaudeSetup/5 '+$report.VM.Id)) {
+                Write-Ok "可以恢复  $HvName  $($report.VM.Id)"
+                $good+=$report
+            } else { Write-Note "不是本脚本创建完成的 $HvName，已跳过。" }
+        } catch { Write-Note "无法读取。$($_.Exception.Message)" }
+    }
+    if ($good.Count -ne 1) { throw "需要恰好一台可恢复的虚拟机，当前找到 $($good.Count) 台，未做更改。" }
+    if (!(Test-Path -LiteralPath $OsDisk -PathType Leaf)) { throw "系统盘不存在：$OsDisk" }
+    return $good[0]
+}
+function Backup-LostClaudeVM {
+    $size=(Get-PlainFiles $HvRoot | Measure-Object Length -Sum).Sum
+    $choice=([string](Read-Host "注册前备份到 D:\Claude\Backups。1 完整备份（约 $(Format-GB $size)）/ 2 只备份配置（已有完整备份时）/ 0 取消")).Trim()
+    if ($choice -notin '1','2') { return $false }
+    $from=if ($choice -eq '1') { $HvRoot } else { "$HvRoot\Config" }
+    if ($choice -eq '1' -and (Get-PSDrive D).Free -lt ($size+5GB)) { throw 'D 盘空间不足，无法完整备份。' }
+    $to='D:\Claude\Backups\ClaudeDesk-recover-'+(Get-Date -Format 'yyyyMMdd-HHmmss')
+    New-PlainFolder $to
+    & "$env:windir\System32\robocopy.exe" $from $to /E /R:1 /W:1 /NP /NFL /NDL | Out-Host
+    if ($LASTEXITCODE -ge 8) { throw "备份未完成，未注册。请检查 $to" }
+    Write-Ok "已备份到 $to"
+    return $true
+}
+# 专用交换机写入本机标记，其他功能据此识别。网卡名称不变，只恢复断开的连接。
+function Connect-LostClaudeNetwork($VM) {
+    $nics=@(Get-VMNetworkAdapter -VM $VM -ErrorAction Stop)
+    if (@($nics | Where-Object Name -eq $SwitchId).Count) {
+        $sw=@(Get-VMSwitch -ErrorAction Stop | Where-Object Name -eq $SwitchId)
+        if (!$sw.Count) { New-VMSwitch -Name $SwitchId -SwitchType Internal -Notes ('CS5-'+$VM.Id) -ErrorAction Stop | Out-Null }
+        elseif ($sw.Count -ne 1 -or $sw[0].SwitchType -ne 'Internal' -or (Get-PrivateSwitchTag $sw[0]) -cne ('CS5-'+$VM.Id)) { throw "已有同名交换机 $SwitchId，但不属于这台虚拟机。请在 Hyper-V 中核对。" }
+    }
+    foreach ($n in @($nics | Where-Object { !$_.Connected })) {
+        $name=if ($n.Name -eq $SwitchId) { $SwitchId } else { (Get-VMSwitch -Id 'c08cb7b8-9b3c-408e-8e30-5e16a3aeb444' -ErrorAction Stop).Name }
+        Connect-VMNetworkAdapter -VMNetworkAdapter $n -SwitchName $name -ErrorAction Stop
+    }
+}
+# 虚拟机状态文件（.vmgs）由旧证书加密。证书丢失后只更换密钥保护器仍会报 0xC000A002，需用原系统盘重建虚拟机配置。
+# 先只读挂载系统盘，确认没有 BitLocker 保护，否则更换虚拟 TPM 后无法解锁。
+function Assert-LostDiskUnlocked {
+    $disk=$null
+    try {
+        $disk=Mount-VHD -Path $OsDisk -ReadOnly -Passthru -ErrorAction Stop | Get-Disk -ErrorAction Stop
+        Start-Sleep -Seconds 3
+        $paths=@($disk | Get-Partition -ErrorAction Stop | Where-Object Type -eq 'Basic' | ForEach-Object { $_.AccessPaths } | Where-Object { $_ -match '\A\\\\\?\\Volume' })
+        $volumes=@(Get-CimInstance -Namespace 'root\cimv2\Security\MicrosoftVolumeEncryption' -ClassName Win32_EncryptableVolume -ErrorAction Stop | Where-Object DeviceID -in $paths)
+        if (!$paths.Count -or $volumes.Count -ne $paths.Count) { throw '无法核实虚拟机系统盘的 BitLocker 状态，未重建。' }
+        if (@($volumes | Where-Object ProtectionStatus -ne 0).Count) { throw '虚拟机系统盘启用了 BitLocker。请先找到恢复密钥，未重建。' }
+    } finally { if ((Get-VHD -Path $OsDisk -ErrorAction Stop).Attached) { Dismount-VHD -Path $OsDisk -ErrorAction Stop } }
+    Write-Ok '虚拟机系统盘没有启用 BitLocker 保护。'
+}
+# 旧配置先改名保留，新配置启动成功后才注销。中途失败会还原，系统盘始终只有一份且不改动位置。
+function Rebuild-LostClaudeVM($Old) {
+    Write-Step '重建虚拟机配置（保留原系统盘）'
+    $oldName="$HvName-Old"
+    $drives=@(Get-VMHardDiskDrive -VM $Old -ErrorAction Stop)
+    if ($Old.State -ne 'Off' -or $drives.Count -ne 1 -or $drives[0].Path -ine $OsDisk -or @(Get-VMSnapshot -VM $Old -ErrorAction Stop).Count) {
+        throw '虚拟机未关机，或存在检查点、额外磁盘，不能自动重建。'
+    }
+    if (@(Get-VM -ErrorAction Stop | Where-Object Name -eq $oldName).Count) { throw "已存在 $oldName，请先在 Hyper-V 管理器中核对。" }
+    Assert-LostDiskUnlocked
+    Write-Note '旧系统的 TPM 证书已丢失，原配置无法启动。将用原来的系统盘重建配置，Windows、Claude 和文件都保留。'
+    Write-Note '虚拟机 ID 和虚拟 TPM 会更换。PIN 可能失效，请改用密码登录。Windows 可能需要重新激活。'
+    if (!(Confirm-NumberCode '确认重建这台虚拟机的配置')) { return }
+    $saved=@(Get-ChildItem -LiteralPath 'D:\Claude\Backups' -Recurse -File -Filter "$($Old.Id).vmcx" -ErrorAction SilentlyContinue)
+    if (!$saved.Count) {
+        $to='D:\Claude\Backups\ClaudeDesk-config-'+(Get-Date -Format 'yyyyMMdd-HHmmss')
+        New-PlainFolder $to
+        & "$env:windir\System32\robocopy.exe" "$HvRoot\Config" $to /E /R:1 /W:1 /NP /NFL /NDL | Out-Host
+        if ($LASTEXITCODE -ge 8) { throw '原配置备份未完成，未重建。' }
+    }
+    $cpu=Get-VMProcessor -VM $Old -ErrorAction Stop
+    $net=Get-VMSwitch -Id 'c08cb7b8-9b3c-408e-8e30-5e16a3aeb444' -ErrorAction Stop
+    $new=$null
+    Rename-VM -VM $Old -NewName $oldName -ErrorAction Stop
+    try {
+        $new=New-VM -Name $HvName -Generation 2 -Path "$HvRoot\Config" -VHDPath $OsDisk -SwitchName $net.Name -MemoryStartupBytes $Old.MemoryStartup -ErrorAction Stop
+        Set-VM -VM $new -Notes ('ClaudeSetup/5 pending '+$new.Id) -SnapshotFileLocation "$HvRoot\Checkpoints" -SmartPagingFilePath "$HvRoot\Paging" -AutomaticCheckpointsEnabled $false -AutomaticStopAction ShutDown -AutomaticStartAction Nothing -CheckpointType ProductionOnly -ErrorAction Stop
+        Set-VMMemory -VM $new -DynamicMemoryEnabled $false -StartupBytes $Old.MemoryStartup -ErrorAction Stop
+        Set-VMProcessor -VM $new -Count $cpu.Count -ExposeVirtualizationExtensions $cpu.ExposeVirtualizationExtensions -ErrorAction Stop
+        Set-VMKeyProtector -VM $new -NewLocalKeyProtector -ErrorAction Stop
+        Enable-VMTPM -VM $new -ErrorAction Stop
+        Add-VMDvdDrive -VM $new -ErrorAction Stop
+        Set-VMFirmware -VM $new -EnableSecureBoot On -SecureBootTemplate MicrosoftWindows -FirstBootDevice (Get-VMHardDiskDrive -VM $new) -ErrorAction Stop
+        Assert-BootSecurity $new
+        Set-VM -VM $new -Notes ('ClaudeSetup/5 '+$new.Id) -ErrorAction Stop
+        $new=Get-ManagedVM -SkipMedia
+        Start-VM -VM $new -ErrorAction Stop
+        Start-Sleep -Seconds 5
+        if ((Get-ManagedVM -SkipMedia).State -ne 'Running') { throw '新配置启动后立即停止。' }
+    } catch {
+        $why=$_.Exception.Message
+        try {
+            if ($new) {
+                $now=Get-VM -Id $new.Id -ErrorAction Stop
+                if ($now.State -ne 'Off') { throw '新配置仍在运行。' }
+                Remove-VM -VM $now -Force -ErrorAction Stop # 只注销配置，不删除虚拟磁盘。
+            }
+            Rename-VM -VM (Get-VM -Id $Old.Id -ErrorAction Stop) -NewName $HvName -ErrorAction Stop
+        } catch { throw "重建失败：$why`n未能自动还原：$($_.Exception.Message) 系统盘未改动，请重新运行 1 → 5。" }
+        throw "重建失败，已还原原配置，系统盘未改动。$why"
+    }
+    Write-Ok "已重建并启动 $HvName（$($new.Id)）。"
+}
+# 注销已被替换的旧配置，并把专用交换机改标为当前虚拟机。仅在新配置正在运行时调用。
+function Remove-ReplacedClaudeVM($VM) {
+    foreach ($old in @(Get-VM -ErrorAction Stop | Where-Object { $_.Name -ceq "$HvName-Old" -and $_.Notes -ceq ('ClaudeSetup/5 '+$_.Id) -and $_.State -eq 'Off' })) {
+        foreach ($sw in @(Get-VMSwitch -ErrorAction Stop | Where-Object Name -eq $SwitchId)) {
+            if ((Get-PrivateSwitchTag $sw) -ceq ('CS5-'+$old.Id)) { Set-VMSwitch -VMSwitch $sw -Notes ('CS5-'+$VM.Id) -ErrorAction Stop }
+        }
+        $id=[guid]$old.Id
+        Remove-VM -VM $old -Force -ErrorAction Stop
+        Remove-Win11Record $id
+        Write-Info '已注销无法启动的旧配置。'
+    }
+}
+# 重建中途被强行关闭时，恢复到重建前的状态。
+function Resume-LostClaudeRebuild {
+    $old=@(Get-VM -ErrorAction Stop | Where-Object { $_.Name -ceq "$HvName-Old" -and $_.Notes -ceq ('ClaudeSetup/5 '+$_.Id) })
+    if ($old.Count -ne 1) { return }
+    $now=@(Get-VM -ErrorAction Stop | Where-Object Name -eq $HvName)
+    if ($now.Count -eq 1 -and $now[0].State -eq 'Off' -and $now[0].Notes -cne ('ClaudeSetup/5 '+$now[0].Id) -and
+        @(Get-VMHardDiskDrive -VM $now[0]).Path -ieq $OsDisk) { Remove-VM -VM $now[0] -Force -ErrorAction Stop; $now=@() }
+    if (!$now.Count) { Rename-VM -VM $old[0] -NewName $HvName -ErrorAction Stop; Write-Info '上次重建未完成，已还原，将重新处理。' }
+}
+function Restore-ClaudeVM {
+    if (!(Initialize-HyperHost)) { return }
+    Resume-LostClaudeRebuild
+    $vm=Get-ManagedVM -Optional -SkipMedia
+    if ($vm) { Write-Info "$HvName 已在 Hyper-V 中注册，继续检查其余步骤。" }
+    else {
+        $report=Find-LostClaudeVM
+        if ((Get-VHD -Path $OsDisk -ErrorAction Stop).Attached) { Dismount-VHD -Path $OsDisk -ErrorAction Stop; Write-Info '系统盘正挂载在主机上，已卸下。' }
+        if (!(Backup-LostClaudeVM)) { Write-Info '已取消，未注册。'; return }
+        Write-Step '重新注册虚拟机'
+        foreach ($issue in @($report.Incompatibilities)) {
+            if ($issue.MessageId -eq 33012) { $issue.Source | Disconnect-VMNetworkAdapter -ErrorAction Stop } # 旧交换机不存在，注册后重新连接。
+            elseif ($issue.Source -is [Microsoft.HyperV.PowerShell.DvdDrive]) { Set-VMDvdDrive -VMDvdDrive $issue.Source -Path $null -ErrorAction Stop }
+        }
+        $report=Compare-VM -CompatibilityReport $report -ErrorAction Stop
+        if (@($report.Incompatibilities).Count) {
+            foreach ($issue in $report.Incompatibilities) { Write-Note "$($issue.MessageId)  $($issue.Message)" }
+            throw '存在无法自动处理的不兼容项，未注册。'
+        }
+        Import-VM -CompatibilityReport $report -ErrorAction Stop | Out-Null
+        $vm=Get-ManagedVM -SkipMedia
+        Write-Ok "已注册 $HvName（$($vm.Id)），沿用原来的 ID 和磁盘。"
+    }
+    Connect-LostClaudeNetwork $vm
+
+    if ($vm.State -notin 'Off','Running') { throw "虚拟机状态为 $($vm.State)，请先在 Hyper-V 管理器中处理。" }
+    if ($vm.State -eq 'Off') {
+        Write-Step '启动虚拟机'
+        $rebuild=!(Get-VMSecurity -VM $vm -ErrorAction Stop).TpmEnabled
+        if (!$rebuild) {
+            Assert-BootSecurity $vm
+            $since=(Get-Date).AddSeconds(-2)
+            try { Start-VM -VM $vm -ErrorAction Stop }
+            catch {
+                $why=$_.Exception.Message
+                # 密钥无法解包，或状态文件与新密钥不匹配，都表示旧证书已丢失。其他原因不重建。
+                if ($why -notmatch '(?i)key protector|密钥保护|0xC000A002') {
+                    foreach ($log in 'Microsoft-Windows-Hyper-V-Worker-Admin','Microsoft-Windows-Hyper-V-VMMS-Admin') {
+                        Get-WinEvent -FilterHashtable @{LogName=$log;StartTime=$since} -MaxEvents 5 -ErrorAction SilentlyContinue |
+                            Where-Object Level -in 1,2,3 | ForEach-Object { Write-Note "事件 $($_.Id)  $($_.Message)" }
+                    }
+                    throw
+                }
+                Write-Note '旧系统的虚拟 TPM 证书已丢失，原配置无法启动，需要重建。'
+                $rebuild=$true
+            }
+        }
+        if ($rebuild) {
+            Rebuild-LostClaudeVM (Get-ManagedVM -SkipMedia)
+            $vm=Get-ManagedVM -SkipMedia
+            if ($vm.State -ne 'Running') { Write-Info '已取消，虚拟机尚未启动，可重新运行 1 → 5 继续。'; return }
+        }
+        Write-Ok '虚拟机已启动。'
+    }
+    Remove-ReplacedClaudeVM $vm
+
+    $record=Get-Win11Record $vm.Id
+    if (!$record) {
+        $diskId=[guid](Get-VHD -Path $OsDisk -ErrorAction Stop).DiskIdentifier
+        Save-Win11Record -VmId $vm.Id -DiskId $diskId -ImageSetup
+        Set-Win11DeploymentState $vm.Id $diskId -Flag BootPrepared
+        $record=Get-Win11Record $vm.Id
+    }
+    if ($record.ImageSetup) {
+        Write-Note '账户绑定记录已丢失，需要重新绑定。账户通常是 .\Administrator，不确定时在虚拟机里运行 whoami 查看。'
+        Enable-ExistingWin11Logon -Manual
+        $record=Get-Win11Record $vm.Id
+    }
+    $linked=$record.Ready -and $record.Credential
+    if ($record.Credential) { $record.Credential.Password.Dispose() }
+    if (!$linked) { Write-Next '虚拟机已注册并启动，但账户尚未绑定。请用 5 → 19 完成绑定，再运行 1 → 5 测试连接。'; return }
+
+    Write-Step '测试连接'
+    $s=Open-GuestSession (Get-ManagedVM -SkipMedia) -AutoBind
+    try {
+        $os=Invoke-Command -Session $s -ErrorAction Stop -ScriptBlock { "$env:COMPUTERNAME，Windows $([Environment]::OSVersion.Version)" }
+        $claude=Get-GuestClaudeVersion $s
+    } finally { Remove-PSSession $s }
+    Write-Ok "已登录虚拟机：$os"
+    Write-Info "虚拟机内的 Claude Desktop：$(if ($claude) { $claude } else { '未安装，可用 1 → 2 部署' })"
+    Start-ClaudeVM -Enhanced -SkipResources
+    Write-Ok '恢复完成。如果上方显示“桌面已可使用”，说明桌面连接也已通过。'
+    Write-Next '再运行 5 → 6 恢复共享，然后用菜单 10 重新创建快捷方式。'
+}
+
 function Show-InstallMenu {
     if ($Guest) { Invoke-Install; return }
     Write-Step '安装与部署'
@@ -10624,11 +10884,13 @@ function Show-InstallMenu {
     Write-Info '2  在虚拟机部署 Claude（复用已验证的登录账户）'
     Write-Info '3  在本机安装 Claude'
     Write-Info '4  程序更新（本机 / 虚拟机，自动下载最新离线包）'
+    Write-Info '5  重新注册虚拟机（重装主机系统后，恢复原有虚拟机）'
     switch (([string](Read-Host '选择编号，0 返回')).Trim()) {
         '1' { Invoke-Win11Automatic -Interactive }
         '2' { Invoke-HyperDeployment -AutoBind }
         '3' { Invoke-NativeSetup }
         '4' { Invoke-ClaudeUpdate }
+        '5' { Restore-ClaudeVM }
         default { return }
     }
 }

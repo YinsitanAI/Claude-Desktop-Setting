@@ -1,0 +1,2203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>ClaudeSetup 使用手册（5.19.46）</title>
+<!-- 本文件由 README.md 生成，可离线使用，不加载任何外部内容。标题字体为 Noto Serif CJK SC 的子集，采用 SIL Open Font License 1.1。 -->
+<style>
+@font-face{font-family:"Manual Song";font-weight:700;src:url(data:font/woff;base64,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) format("woff")}
+/* 中文引号、省略号和破折号使用中文字体，避免被西文字体显示成半角 */
+@font-face{font-family:"Manual Punct";src:local("Microsoft YaHei UI"),local("Microsoft YaHei"),local("PingFang SC"),local("PingFangSC-Regular"),local("Noto Sans CJK SC"),local("NotoSansCJKsc-Regular");unicode-range:U+2014,U+2018-2019,U+201C-201D,U+2026}
+@font-face{font-family:"Manual Punct";font-weight:700;src:local("Microsoft YaHei UI Bold"),local("Microsoft YaHei Bold"),local("PingFangSC-Semibold"),local("Noto Sans CJK SC Bold"),local("NotoSansCJKsc-Bold");unicode-range:U+2014,U+2018-2019,U+201C-201D,U+2026}
+
+:root{
+  --console:#012456;      /* Windows PowerShell 窗口的蓝色 */
+  --console-lift:#0c3a78;
+  --paper:#fff;
+  --mist:#f2f6fb;
+  --rule:#d3dde9;
+  --ink:#1c2b40;
+  --soft:#54657c;
+  --link:#0a57a4;
+  --cyan:#0a7796;
+  --green:#1a7848;
+  --amber:#8a5a00;
+  --red:#b0261c;
+  --text:"Manual Punct","Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans SC","Noto Sans CJK SC",sans-serif;
+  --song:"Manual Song","Noto Serif SC","Source Han Serif SC","SimSun",serif;
+  --mono:"Cascadia Mono",Consolas,"SF Mono",Menlo,"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:28px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.8 var(--text);overflow-wrap:break-word;font-variant-ligatures:no-contextual}
+.wrap{max-width:1200px;margin:0 auto;padding:0 40px}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:12px;top:-60px;z-index:20;background:#fff;padding:8px 16px}
+.skip:focus{top:12px}
+
+/* ---------- 顶部 ---------- */
+.hero{background:var(--console);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);gap:64px;padding-top:72px;padding-bottom:64px;align-items:start}
+.hero h1{margin:0;font:700 clamp(44px,4.9vw,70px)/1.2 var(--song);letter-spacing:.01em}
+.hero h1 span{display:block;white-space:nowrap}
+.hero .title>p{margin:28px 0 0;max-width:27em;font-size:17px;color:#d5e1f1}
+.hero dl{margin:36px 0 0;border-top:1px solid #2c5189;font-size:15px}
+.hero dl div{display:grid;grid-template-columns:6em minmax(0,1fr);gap:16px;padding:10px 0;border-bottom:1px solid #2c5189}
+.hero dt{color:#a9c0de}
+.hero dd{margin:0}
+.hero code{background:none;border:0;padding:0;color:inherit;font-size:.95em}
+
+.console{font-family:var(--mono);font-size:15px;line-height:1.5;padding-top:14px}
+.console .line{margin:0 0 10px;color:#6fdcf2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.console ol{list-style:none;margin:0;padding:0}
+.console li a{display:grid;grid-template-columns:3.2ch minmax(0,1fr);gap:1.6ch;padding:4px 10px 4px 0;color:#fff;text-decoration:none}
+.console .n{text-align:right}
+.console .x{color:#a9c0de}
+.console li a:hover,.console li a:focus-visible{background:var(--console-lift);outline:0}
+.console li a:hover .n,.console li a:focus-visible .n{color:#ffe27a}
+.console .find{display:none;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:1.2ch;margin-top:12px;position:relative}
+.js .console .find{display:grid}
+.console .find input{width:100%;min-width:0;background:#001636;border:1px solid #3a649f;border-radius:3px;color:#fff;font:inherit;padding:8px 12px;caret-color:#ffe27a}
+.console .find input::placeholder{color:#8fa9cb;opacity:1}
+.console .find input:focus{outline:2px solid #6fdcf2;outline-offset:0;border-color:transparent}
+.console .hint{display:none;margin:12px 0 0;font:14px/1.7 var(--text);color:#a9c0de}
+.js .console .hint{display:block}
+
+/* ---------- 查找结果 ---------- */
+.hits{position:absolute;z-index:15;top:calc(100% + 6px);left:0;right:0;max-height:min(420px,60vh);overflow:auto;background:#fff;color:var(--ink);border:1px solid #b9c8dc;border-radius:4px;box-shadow:0 14px 34px rgba(1,36,86,.24);font:15px/1.6 var(--text)}
+.hits a{display:block;padding:9px 14px;color:inherit;text-decoration:none;border-bottom:1px solid var(--rule)}
+.hits a:last-child{border-bottom:0}
+.hits a[aria-selected=true],.hits a:hover{background:#e4eefa}
+.hits b{display:block;color:var(--console);font-weight:600}
+.hits span{display:block;color:var(--soft);font-size:14px}
+.hits mark{background:#ffe9a3;color:inherit}
+.hits p{margin:0;padding:12px 14px;color:var(--soft)}
+
+/* ---------- 版面 ---------- */
+.bar{display:none}
+.page{display:grid;grid-template-columns:236px minmax(0,1fr);gap:72px;align-items:start}
+aside{position:sticky;top:0;max-height:100vh;overflow-y:auto;overscroll-behavior:contain;padding:32px 4px 40px 0;font-size:15px;line-height:1.55;scrollbar-width:thin}
+aside .find{display:none;position:relative;margin-bottom:20px}
+.js aside .find{display:block}
+aside .find input{width:100%;font:inherit;color:inherit;background:#fff;border:1px solid #a9b9ce;border-radius:3px;padding:7px 11px}
+aside .find input::placeholder{color:#66778f;opacity:1}
+aside .find input:focus{outline:2px solid var(--cyan);outline-offset:0;border-color:transparent}
+aside .hits{right:auto;width:420px}
+aside ol{list-style:none;margin:0;padding:0}
+aside nav>ol>li>a{display:grid;grid-template-columns:1.5em minmax(0,1fr);gap:6px;padding:6px 0 6px 12px;color:var(--ink);text-decoration:none;border-left:3px solid transparent}
+aside .n{color:var(--soft);font-variant-numeric:tabular-nums}
+aside a:hover{color:var(--link)}
+aside li.on>a{border-left-color:var(--console);color:var(--console);font-weight:600}
+aside li ol{display:none;padding:2px 0 8px 41px}
+aside li.on ol{display:block}
+aside li ol a{display:block;padding:3px 0;color:var(--soft);text-decoration:none;font-size:14px}
+aside li ol a:hover,aside li ol a.on{color:var(--link)}
+
+main{min-width:0;max-width:820px;padding:36px 0 96px}
+.chapter{padding-top:72px}
+.lead+.chapter{padding-top:44px}
+h2{display:flex;align-items:baseline;gap:20px;margin:0 0 28px;padding-bottom:18px;border-bottom:2px solid var(--console);font:700 36px/1.35 var(--song);color:var(--console)}
+h2 .num{color:#7f9cc4;min-width:.6em}
+h3{margin:0 0 14px;font-size:21px;line-height:1.5;font-weight:600;color:var(--console)}
+h4{margin:28px 0 8px;font-size:16px;font-weight:600;color:var(--console)}
+.part{padding-top:40px}
+.chapter>h2+.part{padding-top:4px}
+p{margin:0 0 16px}
+main ul,main ol{margin:0 0 18px;padding-left:1.6em}
+main li{margin:5px 0;padding-left:.25em}
+main li::marker{color:var(--soft);font-variant-numeric:tabular-nums}
+strong{font-weight:600}
+
+/* ---------- 步骤 ---------- */
+.step{position:relative;padding:0 0 30px 64px}
+.step h3{padding-top:5px}
+.step .dot{position:absolute;left:0;top:0;width:42px;height:42px;border-radius:50%;background:var(--console);color:#fff;font:700 21px/42px var(--song);text-align:center}
+.step::before{content:"";position:absolute;left:20px;top:50px;bottom:6px;width:2px;background:var(--rule)}
+.step.last::before{display:none}
+.step>p+.step,.chapter>h2+p+.step{margin-top:32px}
+.chapter>p+.step{margin-top:28px}
+.step+.part{padding-top:24px}
+
+/* ---------- 提示 ---------- */
+.note{margin:18px 0 20px;padding:12px 18px;border-left:4px solid;font-size:15.5px;line-height:1.75}
+.note p{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px}
+.note p{display:block}
+.note strong{margin-right:.75em;font-weight:700}
+.note.done{border-color:#35a56c;background:#eef8f2}
+.note.done strong{color:var(--green)}
+.note.warn{border-color:#eab02c;background:#fff8e4}
+.note.warn strong{color:var(--amber)}
+.note.danger{border-color:#d5392c;background:#fdf0ee}
+.note.danger strong{color:var(--red)}
+.note.tip{border-color:#2ba6c6;background:#edf8fb}
+.note.tip strong{color:var(--cyan)}
+
+/* ---------- 编号 ---------- */
+.key{display:inline-block;padding:0 .55em;border:1px solid var(--console);border-radius:3px;background:var(--console);color:#fff;font:600 .9em/1.6 var(--mono);white-space:nowrap;text-decoration:none}
+a.key:hover{background:var(--console-lift);border-color:var(--console-lift)}
+.nb{white-space:nowrap}
+.key.def{background:#fff;color:var(--console)}
+
+/* ---------- 表格 ---------- */
+.table{margin:0 0 22px}
+table{width:100%;border-collapse:collapse;font-size:15.5px;line-height:1.7}
+th{padding:8px 20px 8px 0;border-bottom:1.5px solid #8ba2c2;text-align:left;font-weight:600;color:var(--console);white-space:nowrap}
+td{padding:9px 20px 9px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th:last-child,td:last-child{padding-right:0}
+td:first-child{font-weight:600}
+table.cols2 td:first-child{width:37%}
+table.short td:first-child{width:1%;white-space:nowrap;padding-right:40px}
+table.menu td:first-child{width:1%;white-space:nowrap}
+table.menu td:nth-child(2){font-weight:600}
+table.menu:not(.cols2) td:nth-child(2){width:1%;white-space:nowrap;padding-right:28px}
+table.menu.cols4 td:nth-child(4){width:27%}
+table.tail td:nth-child(4){width:1%!important;white-space:nowrap}
+tr[id]{scroll-margin-top:90px}
+tr:target td{background:#fff3c9}
+.js tr.flash td{animation:flash 2.4s ease-out}
+@keyframes flash{0%,35%{background:#ffe48a}100%{background:#fff3c9}}
+
+/* ---------- 代码与按键 ---------- */
+code.nw{white-space:nowrap}
+code{font:.92em/1.5 var(--mono);background:var(--mist);border:1px solid #dfe7f1;border-radius:3px;padding:.08em .38em;color:#12305c;overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.keys{white-space:nowrap}
+kbd{display:inline-block;margin:0 2px;padding:0 .5em;border:1px solid #9fb1c9;border-bottom-width:2px;border-radius:4px;background:#fff;font:600 .86em/1.6 var(--text)}
+.cmd{position:relative;margin:0 0 20px}
+.cmd pre{margin:0;padding:15px 88px 15px 20px;background:var(--console);color:#fff;border-radius:4px;overflow-x:auto;font:15px/1.7 var(--mono)}
+.cmd code{background:none;border:0;padding:0;color:inherit;font:inherit;overflow-wrap:normal}
+.copy{display:none;position:absolute;right:10px;top:9px;padding:5px 14px;border:1px solid #58799f;border-radius:3px;background:var(--console-lift);color:#fff;font:14px/1.6 var(--text);cursor:pointer}
+.js .copy{display:block}
+.copy:hover{background:#1d5196}
+.ink{display:inline-block;padding:1px 12px;background:var(--console);font:600 .93em/1.7 var(--mono)}
+.ink.cyan{color:#61d6f0}.ink.green{color:#5fe08e}.ink.yellow{color:#ffe45c}.ink.red{color:#ff8d84}
+
+/* ---------- 结构图 ---------- */
+.map{margin:0 0 28px}
+.map p{margin:0}
+.map .host{border:2px solid var(--console);padding:18px 24px 26px}
+.map .cap{font-weight:600;color:var(--console)}
+.map .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(108px,.62fr) minmax(0,1.32fr);grid-template-rows:auto auto auto 0 auto;row-gap:16px;margin-top:-14px}
+.map .vm{grid-area:1/3/5/4;border:2px solid #5b86bf;background:var(--mist)}
+.map .vmcap{grid-area:1/3;padding:16px 18px 0;font-size:15px;line-height:1.4}
+.map .cell{background:#fff;border:1px solid #9db3d0;padding:9px 16px;font-size:15px;line-height:1.6}
+.map .cell b{display:block;font-weight:600;color:var(--console)}
+.map .cell span{display:block;color:var(--soft);font-size:14px;overflow-wrap:anywhere}
+.map .a1{grid-area:2/1}.map .a2{grid-area:3/1}.map .a3{grid-area:5/1/6/4}
+.map .b1{grid-area:2/3;margin:0 18px}.map .b2{grid-area:3/3;margin:0 18px}
+.map .wire{display:flex;align-items:center;position:relative;text-align:center;font-size:13.5px;line-height:1.35;color:var(--soft);margin-right:-18px}
+.map .wire::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px solid #5b86bf}
+.map .wire span{position:relative;margin:0 auto;padding:3px 8px;background:#fff;left:-9px}
+.map .w1{grid-area:2/2}.map .w2{grid-area:3/2}
+
+footer{background:var(--console);color:#b9cbe3;font-size:14px}
+footer p{margin:0;padding:26px 0}
+
+/* ---------- 较窄的窗口 ---------- */
+@media (max-width:1100px){
+  .hero .wrap{grid-template-columns:minmax(0,1fr);gap:40px;padding-top:56px;padding-bottom:48px}
+  .hero h1 span{display:inline}
+  .hero .title>p{max-width:38em}
+  .page{grid-template-columns:210px minmax(0,1fr);gap:44px}
+}
+@media (max-width:860px){
+  html{scroll-padding-top:72px}
+  .wrap{padding:0 22px}
+  .bar{display:flex;position:sticky;top:0;z-index:12;justify-content:space-between;align-items:center;height:52px;padding:0 22px;background:#fff;border-bottom:1px solid var(--rule)}
+  .bar a{color:var(--console);font-weight:600;text-decoration:none}
+  .open-toc{padding:5px 18px;border:1px solid var(--console);border-radius:3px;background:#fff;color:var(--console);font:600 15px/1.6 var(--text);cursor:pointer}
+  .page{display:block}
+  aside{position:static;max-height:none;padding:22px 0 8px}
+  .js aside{display:none}
+  .js aside.show{display:block;position:fixed;inset:52px 0 0;z-index:11;background:#fff;padding:20px 22px 48px;overflow-y:auto}
+  aside .hits{width:auto;right:0}
+  aside nav>ol>li>a{padding-top:9px;padding-bottom:9px}
+  aside li ol a{padding:7px 0}
+  main{padding-top:24px}
+  tr[id]{scroll-margin-top:120px}
+}
+@media (max-width:640px){
+  body{font-size:16px}
+  .hero .wrap{padding-top:40px;padding-bottom:36px}
+  .hero h1{font-size:44px}
+  .hero h1 span{display:block}
+  .console{font-size:14.5px}
+  .console .x{display:none}
+  .console li a{padding:6px 0}
+  .console .line{font-size:13px}
+  .chapter{padding-top:52px}
+  h2{font-size:28px;gap:14px}
+  h3{font-size:19px}
+  .step{padding-left:0}
+  .step::before{display:none}
+  .step .dot{position:static;display:inline-block;width:32px;height:32px;margin-right:12px;font-size:17px;line-height:32px;vertical-align:1px}
+  .step h3{padding-top:0}
+  /* 三列及以上的表格改为逐条显示 */
+  table:not(.cols2),table:not(.cols2) tbody,table:not(.cols2) tr,table:not(.cols2) td{display:block;width:auto!important}
+  table:not(.cols2) thead{display:none}
+  table:not(.cols2) tr{padding:12px 0;border-bottom:1px solid var(--rule)}
+  table:not(.cols2) td{padding:2px 0;border:0;white-space:normal!important}
+  table:not(.cols2) td.blank{display:none}
+  table:not(.cols2) td[data-label]::before{content:attr(data-label) "：";color:var(--soft);font-weight:400}
+  table.menu td:nth-child(2)::before{display:none}
+  table.menu td:nth-child(2){font-size:16.5px;color:var(--console)}
+  table.cols2 td:first-child{width:38%;white-space:normal}
+  table.cols2.menu td:first-child{width:1%;white-space:nowrap}
+  .cmd pre{padding-right:20px;padding-top:50px}
+  .map .host{padding:14px 14px 18px}
+  .map .grid{display:block;margin-top:0}
+  .map .vm{display:none}
+  .map .cell{margin:10px 0 0!important}
+  .map .wire{display:none}
+  .map .vmcap{margin-top:20px;padding:12px 0 0;border-top:2px solid #5b86bf}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .js tr.flash td{animation:none}
+}
+
+/* ---------- 打印 ---------- */
+@media print{
+  @page{margin:16mm 15mm}
+  body{font-size:10.5pt;line-height:1.65}
+  .wrap{max-width:none;padding:0}
+  .hero{background:none;color:var(--console)}
+  .hero .wrap{display:block;padding:0 0 8mm}
+  .hero h1{font-size:34pt}
+  .hero .title>p{color:var(--ink);max-width:none}
+  .hero dt{color:var(--soft)}
+  .hero dl,.hero dl div{border-color:var(--rule)}
+  .console,.bar,aside,.skip,.copy,footer{display:none!important}
+  .page{display:block}
+  main{max-width:none;padding:0}
+  .chapter{padding-top:9mm}
+  h2{font-size:20pt;break-after:avoid}
+  h3,h4{break-after:avoid}
+  h3{font-size:13pt}
+  table{font-size:9.5pt}
+  tr,.note,.cmd,.map,li{break-inside:avoid}
+  thead{display:table-header-group}
+  a{color:inherit;text-decoration:none}
+  .key,.key.def{background:#fff;color:var(--console)}
+  .cmd pre{background:#fff;color:var(--ink);border:1px solid var(--rule);padding-right:20px;white-space:pre-wrap}
+  .ink{background:none;padding:0;color:var(--ink)!important}
+  tr:target td{background:none}
+}
+
+</style>
+<script>document.documentElement.className='js'</script>
+</head>
+<body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="hero">
+  <div class="wrap">
+    <div class="title">
+      <h1><span>ClaudeSetup</span> <span>使用手册</span></h1>
+      <p>ClaudeSetup 用一套中文菜单，完成 Claude Desktop 的安装、中转设置、日常使用、更新、恢复和卸载。Claude 可以装在你正在使用的电脑上，也可以装在一台独立的虚拟机里。</p>
+      <dl><div><dt>适用脚本</dt><dd>5.19.46</dd></div><div><dt>适用系统</dt><dd>Windows 11 x64。只装在本机时，也支持 Windows 10 2004 或更高版本</dd></div><div><dt>启动方式</dt><dd>双击 <code class="nw">ClaudeSetup.cmd</code></dd></div></dl>
+    </div>
+    <div class="console">
+      <p class="line">==&gt; Claude Desktop&nbsp; |&nbsp; 主机&nbsp; |&nbsp; Claude-3p&nbsp; |&nbsp; 5.19.46</p>
+      <nav aria-label="按主菜单查找"><ol><li><a href="#m-1"><span class="n">1</span><span class="t">安装与部署</span></a></li><li><a href="#m-2"><span class="n">2</span><span class="t">设置中转<span class="x">（虚拟机 / 本机）</span></span></a></li><li><a href="#m-3"><span class="n">3</span><span class="t">测试中转<span class="x">（虚拟机 / 本机）</span></span></a></li><li><a href="#m-4"><span class="n">4</span><span class="t">启用与检查 Cowork<span class="x">（虚拟机 / 本机 / 两端同步）</span></span></a></li><li><a href="#m-5"><span class="n">5</span><span class="t">虚拟机管理</span></a></li><li><a href="#m-6"><span class="n">6</span><span class="t">本机工作区与磁盘</span></a></li><li><a href="#m-7"><span class="n">7</span><span class="t">查看状态</span></a></li><li><a href="#m-8"><span class="n">8</span><span class="t">卸载与清理</span></a></li><li><a href="#m-9"><span class="n">9</span><span class="t">打开项目目录</span></a></li><li><a href="#m-10"><span class="n">10</span><span class="t">创建桌面快捷方式<span class="x">（RemoteApp / 增强会话）</span></span></a></li><li><a href="#m-11"><span class="n">11</span><span class="t">打开日志目录</span></a></li><li><a href="#m-12"><span class="n">12</span><span class="t">更新测试密钥</span></a></li></ol></nav>
+      <form class="find" role="search" autocomplete="off">
+        <label for="find-1">选择编号:</label>
+        <input id="find-1" type="text" enterkeyhint="go" spellcheck="false" placeholder="5 7 或 剪贴板">
+        <div class="hits" hidden></div>
+      </form>
+      <p class="hint">输入菜单编号或关键词，按回车跳到对应说明。正文里的深蓝色编号也可以点击。</p>
+    </div>
+  </div>
+</header>
+<div class="bar">
+  <a href="#top">ClaudeSetup 使用手册</a>
+  <button type="button" class="open-toc" aria-expanded="false" aria-controls="toc">目录</button>
+</div>
+<div class="wrap page">
+  <aside id="toc">
+    <form class="find" role="search" autocomplete="off">
+      <label class="sr" for="find-2">按编号或关键词查找</label>
+      <input id="find-2" type="text" enterkeyhint="go" spellcheck="false" placeholder="编号或关键词">
+      <div class="hits" hidden></div>
+    </form>
+    <nav aria-label="目录"><ol><li><a href="#从哪里开始"><span class="n"></span>从哪里开始</a></li><li><a href="#常用操作"><span class="n"></span>常用操作</a></li><li><a href="#1-认识-claudesetup"><span class="n">1</span>认识 ClaudeSetup</a><ol><li><a href="#11-主要功能">1.1 主要功能</a></li><li><a href="#12-选择安装方式">1.2 选择安装方式</a></li><li><a href="#13-各部分的关系">1.3 各部分的关系</a></li></ol></li><li><a href="#2-准备工作"><span class="n">2</span>准备工作</a><ol><li><a href="#21-检查电脑">2.1 检查电脑</a></li><li><a href="#22-准备文件">2.2 准备文件</a></li><li><a href="#23-启动脚本">2.3 启动脚本</a></li><li><a href="#24-看懂菜单">2.4 看懂菜单</a></li></ol></li><li><a href="#3-安装到本机"><span class="n">3</span>安装到本机</a><ol><li><a href="#第-1-步安装-claude-desktop">第 1 步  安装 Claude Desktop</a></li><li><a href="#第-2-步在-claude-中填写中转">第 2 步  在 Claude 中填写中转</a></li><li><a href="#第-3-步写入推荐设置">第 3 步  写入推荐设置</a></li><li><a href="#第-4-步检查能否使用">第 4 步  检查能否使用</a></li><li><a href="#第-5-步开始使用">第 5 步  开始使用</a></li></ol></li><li><a href="#4-安装到虚拟机"><span class="n">4</span>安装到虚拟机</a><ol><li><a href="#第-1-步启用-hyper-v">第 1 步  启用 Hyper-V</a></li><li><a href="#第-2-步自动安装-windows-11">第 2 步  自动安装 Windows 11</a></li><li><a href="#第-3-步在虚拟机里部署-claude">第 3 步  在虚拟机里部署 Claude</a></li><li><a href="#第-4-步设置中转">第 4 步  设置中转</a></li><li><a href="#第-5-步创建桌面快捷方式">第 5 步  创建桌面快捷方式</a></li><li><a href="#另一种做法手动安装-windows">另一种做法：手动安装 Windows</a></li></ol></li><li><a href="#5-设置和测试中转"><span class="n">5</span>设置和测试中转</a><ol><li><a href="#51-在-claude-中填写中转">5.1 在 Claude 中填写中转</a></li><li><a href="#52-写入推荐设置">5.2 写入推荐设置</a></li><li><a href="#53-测试中转">5.3 测试中转</a></li><li><a href="#54-检查-cowork">5.4 检查 Cowork</a></li><li><a href="#55-更换中转或密钥">5.5 更换中转或密钥</a></li></ol></li><li><a href="#6-日常使用"><span class="n">6</span>日常使用</a><ol><li><a href="#61-打开虚拟机里的-claude">6.1 打开虚拟机里的 Claude</a></li><li><a href="#62-输入中文">6.2 输入中文</a></li><li><a href="#63-传文件和复制文字">6.3 传文件和复制文字</a></li><li><a href="#64-断开和关机">6.4 断开和关机</a></li><li><a href="#65-备份虚拟机">6.5 备份虚拟机</a></li><li><a href="#66-让虚拟机使用主机的代理">6.6 让虚拟机使用主机的代理</a></li></ol></li><li><a href="#7-更新"><span class="n">7</span>更新</a><ol><li><a href="#71-更新-claude-desktop">7.1 更新 Claude Desktop</a></li><li><a href="#72-更新模型列表">7.2 更新模型列表</a></li><li><a href="#73-更新脚本">7.3 更新脚本</a></li></ol></li><li><a href="#8-重装主机系统后恢复虚拟机"><span class="n">8</span>重装主机系统后恢复虚拟机</a><ol><li><a href="#81-重装之前">8.1 重装之前</a></li><li><a href="#82-重装之后">8.2 重装之后</a></li></ol></li><li><a href="#9-卸载与清理"><span class="n">9</span>卸载与清理</a></li><li><a href="#10-菜单参考"><span class="n">10</span>菜单参考</a><ol><li><a href="#101-主菜单">10.1 主菜单</a></li><li><a href="#102-安装与部署">10.2 安装与部署</a></li><li><a href="#103-虚拟机管理">10.3 虚拟机管理</a></li><li><a href="#104-创建桌面快捷方式">10.4 创建桌面快捷方式</a></li><li><a href="#105-虚拟机里的图标和菜单">10.5 虚拟机里的图标和菜单</a></li></ol></li><li><a href="#11-故障排查"><span class="n">11</span>故障排查</a><ol><li><a href="#111-先做这三步">11.1 先做这三步</a></li><li><a href="#112-按现象查找">11.2 按现象查找</a></li><li><a href="#113-按提示文字查找">11.3 按提示文字查找</a></li><li><a href="#114-查看日志">11.4 查看日志</a></li></ol></li><li><a href="#12-安全与隐私"><span class="n">12</span>安全与隐私</a></li><li><a href="#13-文件位置"><span class="n">13</span>文件位置</a></li><li><a href="#14-附录"><span class="n">14</span>附录</a><ol><li><a href="#141-命令行用法">14.1 命令行用法</a></li><li><a href="#142-中转的附加选项">14.2 中转的附加选项</a></li><li><a href="#143-版本记录">14.3 版本记录</a></li></ol></li></ol></nav>
+  </aside>
+  <main id="content"><div class="lead"><div class="note danger">
+<p><strong>警告</strong> 不要把 <code class="nw">ClaudeSetup.ps1</code> 发给别人，它内含虚拟机的预设密码。本手册不含密码，可以分享。</p>
+</div></div><section class="chapter" id="从哪里开始"><h2><span>从哪里开始</span></h2><div class="table"><table class="cols2">
+<thead>
+<tr>
+<th>你想做什么</th>
+<th>看这里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>先了解两种安装方式，再决定装在哪里</td>
+<td data-label="看这里"><a href="#1-%E8%AE%A4%E8%AF%86-claudesetup">第 1 章 认识 ClaudeSetup</a></td>
+</tr>
+<tr>
+<td>把 Claude 装在当前电脑上</td>
+<td data-label="看这里"><a href="#2-%E5%87%86%E5%A4%87%E5%B7%A5%E4%BD%9C">第 2 章 准备工作</a>，再看<a href="#3-%E5%AE%89%E8%A3%85%E5%88%B0%E6%9C%AC%E6%9C%BA">第 3 章 安装到本机</a></td>
+</tr>
+<tr>
+<td>把 Claude 装在虚拟机里</td>
+<td data-label="看这里"><a href="#2-%E5%87%86%E5%A4%87%E5%B7%A5%E4%BD%9C">第 2 章 准备工作</a>，再看<a href="#4-%E5%AE%89%E8%A3%85%E5%88%B0%E8%99%9A%E6%8B%9F%E6%9C%BA">第 4 章 安装到虚拟机</a></td>
+</tr>
+<tr>
+<td>设置中转、更换密钥、检查 Cowork</td>
+<td data-label="看这里"><a href="#5-%E8%AE%BE%E7%BD%AE%E5%92%8C%E6%B5%8B%E8%AF%95%E4%B8%AD%E8%BD%AC">第 5 章 设置和测试中转</a></td>
+</tr>
+<tr>
+<td>打开 Claude、输入中文、传文件、关机、备份</td>
+<td data-label="看这里"><a href="#6-%E6%97%A5%E5%B8%B8%E4%BD%BF%E7%94%A8">第 6 章 日常使用</a></td>
+</tr>
+<tr>
+<td>更新 Claude、模型列表或脚本</td>
+<td data-label="看这里"><a href="#7-%E6%9B%B4%E6%96%B0">第 7 章 更新</a></td>
+</tr>
+<tr>
+<td>重装主机系统后，找回原来的虚拟机</td>
+<td data-label="看这里"><a href="#8-%E9%87%8D%E8%A3%85%E4%B8%BB%E6%9C%BA%E7%B3%BB%E7%BB%9F%E5%90%8E%E6%81%A2%E5%A4%8D%E8%99%9A%E6%8B%9F%E6%9C%BA">第 8 章 重装主机系统后恢复虚拟机</a></td>
+</tr>
+<tr>
+<td>卸载 Claude，或删除虚拟机</td>
+<td data-label="看这里"><a href="#9-%E5%8D%B8%E8%BD%BD%E4%B8%8E%E6%B8%85%E7%90%86">第 9 章 卸载与清理</a></td>
+</tr>
+<tr>
+<td>查某个菜单编号的作用</td>
+<td data-label="看这里"><a href="#10-%E8%8F%9C%E5%8D%95%E5%8F%82%E8%80%83">第 10 章 菜单参考</a></td>
+</tr>
+<tr>
+<td>解决报错</td>
+<td data-label="看这里"><a href="#11-%E6%95%85%E9%9A%9C%E6%8E%92%E6%9F%A5">第 11 章 故障排查</a></td>
+</tr>
+<tr>
+<td>了解安全事项、文件位置和命令行用法</td>
+<td data-label="看这里"><a href="#12-%E5%AE%89%E5%85%A8%E4%B8%8E%E9%9A%90%E7%A7%81">第 12 章</a>、<a href="#13-%E6%96%87%E4%BB%B6%E4%BD%8D%E7%BD%AE">第 13 章</a>和<a href="#14-%E9%99%84%E5%BD%95">第 14 章</a></td>
+</tr>
+</tbody>
+</table></div></section><section class="chapter" id="常用操作"><h2><span>常用操作</span></h2><p>已经安装好的，平时用下面这些就够了。&ldquo;5&nbsp;&rarr;&nbsp;7&rdquo;表示先在主菜单输入 5，再在子菜单输入 7。</p><div class="table"><table class="cols2">
+<thead>
+<tr>
+<th>想做的事</th>
+<th>选择</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>连接虚拟机桌面，恢复 Z 盘和代理</td>
+<td data-label="选择"><a class="key" href="#m-5-7" title="虚拟机管理 &rarr; 启动并连接桌面">5 &rarr; 7</a></td>
+</tr>
+<tr>
+<td>关闭虚拟机</td>
+<td data-label="选择"><a class="key" href="#m-5-9" title="虚拟机管理 &rarr; 正常关机">5 &rarr; 9</a></td>
+</tr>
+<tr>
+<td>备份虚拟机</td>
+<td data-label="选择">先关机，再选 <a class="key" href="#m-5-10-2" title="虚拟机管理 &rarr; 检查点与备份 &rarr; 完整离线导出">5 &rarr; 10 &rarr; 2</a></td>
+</tr>
+<tr>
+<td>更新 Claude</td>
+<td data-label="选择"><a class="key" href="#m-1-4" title="安装与部署 &rarr; 程序更新">1 &rarr; 4</a></td>
+</tr>
+<tr>
+<td>更新模型列表</td>
+<td data-label="选择"><span class="nb"><a class="key" href="#m-2" title="设置中转">2</a>，</span>选择操作对象，再选&ldquo;1 正式设置&rdquo;</td>
+</tr>
+<tr>
+<td>测试中转</td>
+<td data-label="选择"><span class="nb"><a class="key" href="#m-3" title="测试中转">3</a>，</span>选择操作对象，再直接回车</td>
+</tr>
+<tr>
+<td>修复复制粘贴</td>
+<td data-label="选择"><a class="key" href="#m-5-13" title="虚拟机管理 &rarr; 修复剪贴板同步">5 &rarr; 13</a></td>
+</tr>
+<tr>
+<td>检查单窗口和输入法</td>
+<td data-label="选择"><a class="key" href="#m-10-4" title="创建桌面快捷方式 &rarr; 检查连接与输入法">10 &rarr; 4</a></td>
+</tr>
+<tr>
+<td>查看虚拟机的登录账户</td>
+<td data-label="选择"><a class="key" href="#m-5-18" title="虚拟机管理 &rarr; 查看登录与共享账户">5 &rarr; 18</a></td>
+</tr>
+<tr>
+<td>打开日志</td>
+<td data-label="选择"><a class="key" href="#m-11" title="打开日志目录">11</a></td>
+</tr>
+</tbody>
+</table></div></section><section class="chapter" id="1-认识-claudesetup"><h2><span class="num">1</span><span>认识 ClaudeSetup</span></h2><section class="part" id="11-主要功能"><h3>1.1 主要功能</h3><div class="table"><table class="cols2 short">
+<thead>
+<tr>
+<th>功能</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>安装</td>
+<td data-label="说明">在本机安装 Claude Desktop，或自动安装一台 Windows 11 虚拟机，再在里面部署 Claude</td>
+</tr>
+<tr>
+<td>中转设置</td>
+<td data-label="说明">检测中转支持的模型和功能，备份原配置，再写入推荐设置。另有 20 项测试可选</td>
+</tr>
+<tr>
+<td>单窗口使用</td>
+<td data-label="说明">虚拟机里的 Claude 可以像普通软件一样，单独显示在主机桌面上</td>
+</tr>
+<tr>
+<td>文件共享</td>
+<td data-label="说明">主机的工作区自动显示为虚拟机的 <code class="nw">Z:</code> 盘</td>
+</tr>
+<tr>
+<td>更新</td>
+<td data-label="说明">查询官方最新版本，自动下载并更新本机和虚拟机</td>
+</tr>
+<tr>
+<td>恢复</td>
+<td data-label="说明">重装主机系统后，重新注册原来的虚拟机，保留里面的系统和文件</td>
+</tr>
+<tr>
+<td>清理</td>
+<td data-label="说明">可以只清理本机、只清理虚拟机，或全部删除。删除前先列出清单，再要求输入确认码</td>
+</tr>
+</tbody>
+</table></div></section><section class="part" id="12-选择安装方式"><h3>1.2 选择安装方式</h3><div class="table"><table class="cols3 short">
+<thead>
+<tr>
+<th>比较项</th>
+<th>装在本机</th>
+<th>装在虚拟机</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>适合的情况</td>
+<td data-label="装在本机">想尽快用上，或电脑配置一般</td>
+<td data-label="装在虚拟机">想让 Claude 与日常系统隔开</td>
+</tr>
+<tr>
+<td>与日常系统的关系</td>
+<td data-label="装在本机">共用同一个 Windows</td>
+<td data-label="装在虚拟机">使用独立的 Windows 11，只共享工作区文件夹</td>
+</tr>
+<tr>
+<td>电脑要求</td>
+<td data-label="装在本机">较低</td>
+<td data-label="装在虚拟机">至少约 16 GB 内存，D 盘有 80 GB 可用空间</td>
+</tr>
+<tr>
+<td>需要准备</td>
+<td data-label="装在本机">Claude 离线安装包</td>
+<td data-label="装在虚拟机">Claude 离线安装包、Windows 11 ISO 和相应许可</td>
+</tr>
+<tr>
+<td>打开方式</td>
+<td data-label="装在本机">主机的开始菜单</td>
+<td data-label="装在虚拟机">主机的桌面快捷方式</td>
+</tr>
+<tr>
+<td>安装步骤</td>
+<td data-label="装在本机"><a href="#3-%E5%AE%89%E8%A3%85%E5%88%B0%E6%9C%AC%E6%9C%BA">第 3 章</a></td>
+<td data-label="装在虚拟机"><a href="#4-%E5%AE%89%E8%A3%85%E5%88%B0%E8%99%9A%E6%8B%9F%E6%9C%BA">第 4 章</a></td>
+</tr>
+</tbody>
+</table></div><p>两种方式可以同时使用。两边的会话和设置互相独立，中转要分别设置。</p></section><section class="part" id="13-各部分的关系"><h3>1.3 各部分的关系</h3><figure aria-label="主机与虚拟机的关系" class="map" role="group">
+<div class="host">
+<p class="cap">主机 Windows</p>
+<div class="grid">
+<p class="cell a1"><b>桌面快捷方式</b><span>打开虚拟机里的 Claude</span></p>
+<p class="wire w1"><span>单窗口<br>或完整桌面</span></p>
+<p class="cell a2"><b>工作区</b><span>D:\Claude\Workspace</span></p>
+<p class="wire w2"><span>同一份文件</span></p>
+<p class="cell a3"><b>Claude Desktop</b><span>装在本机，与虚拟机里的 Claude 互相独立</span></p>
+<div aria-hidden="true" class="vm"></div>
+<p class="cap vmcap">虚拟机 ClaudeDesk（Windows 11）</p>
+<p class="cell b1"><b>Claude Desktop</b><span>装在虚拟机</span></p>
+<p class="cell b2"><b>Z: 盘</b><span>与主机工作区是同一份文件</span></p>
+</div>
+</div>
+</figure><p>手册和脚本里常见的词：</p><div class="table"><table class="cols2 short">
+<thead>
+<tr>
+<th>名称</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>主机、本机</td>
+<td data-label="含义">你正在使用的这台电脑</td>
+</tr>
+<tr>
+<td>虚拟机、来宾</td>
+<td data-label="含义">在主机里运行的另一套 Windows 11，名称是 ClaudeDesk</td>
+</tr>
+<tr>
+<td>工作区</td>
+<td data-label="含义">主机的 <code>D:\<wbr>Claude\<wbr>Workspace</code> 文件夹，在虚拟机里显示为 <code class="nw">Z:</code> 盘</td>
+</tr>
+<tr>
+<td>中转、网关、Gateway</td>
+<td data-label="含义">接收 Claude 请求并转发给模型服务的 API 地址</td>
+</tr>
+<tr>
+<td>单窗口、RemoteApp</td>
+<td data-label="含义">只显示虚拟机里的 Claude 窗口，不显示整个桌面</td>
+</tr>
+<tr>
+<td>完整桌面、增强会话</td>
+<td data-label="含义">显示虚拟机的整个桌面</td>
+</tr>
+<tr>
+<td>Cowork</td>
+<td data-label="含义">Claude Desktop 里可以读写文件、执行任务的功能</td>
+</tr>
+</tbody>
+</table></div></section></section><section class="chapter" id="2-准备工作"><h2><span class="num">2</span><span>准备工作</span></h2><section class="part" id="21-检查电脑"><h3>2.1 检查电脑</h3><div class="table"><table class="cols3 short">
+<thead>
+<tr>
+<th>要求</th>
+<th>装在本机</th>
+<th>装在虚拟机</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>系统</td>
+<td data-label="装在本机">Windows 10 2004（内部版本 19041）或更高</td>
+<td data-label="装在虚拟机">Windows 11 x64 专业版、企业版或教育版</td>
+</tr>
+<tr>
+<td>系统盘</td>
+<td data-label="装在本机">C 盘</td>
+<td data-label="装在虚拟机">C 盘</td>
+</tr>
+<tr>
+<td>处理器</td>
+<td data-label="装在本机">支持虚拟化，并已在 BIOS 中开启</td>
+<td data-label="装在虚拟机">Intel 或 AMD，至少 4 个逻辑处理器，支持虚拟化并已在 BIOS 中开启</td>
+</tr>
+<tr>
+<td>内存</td>
+<td data-label="装在本机">按 Claude Desktop 的要求</td>
+<td data-label="装在虚拟机">至少约 16 GB</td>
+</tr>
+<tr>
+<td>C 盘空间</td>
+<td data-label="装在本机">至少为安装包大小的 1.5 倍，再加 1 GB</td>
+<td data-label="装在虚拟机">没有额外要求</td>
+</tr>
+<tr>
+<td>D 盘</td>
+<td data-label="装在本机">本机固定磁盘，NTFS 格式</td>
+<td data-label="装在虚拟机">本机固定磁盘，NTFS 格式，首次安装前至少有 80 GB 可用</td>
+</tr>
+</tbody>
+</table></div><ul>
+<li>D 盘不能是 U 盘或网络盘。</li>
+<li>虚拟机运行时会固定占用一部分主机内存。主机有 30 GB 或更多内存时占用 16 GB，否则占用 8 GB。</li>
+<li>虚拟机的磁盘文件随实际使用增长，上限 160 GB。</li>
+<li>请使用你平时登录的 Windows 账户，并确保它是管理员。Claude 按 Windows 账户安装和保存数据，脚本会拒绝用另一个账户运行。</li>
+</ul></section><section class="part" id="22-准备文件"><h3>2.2 准备文件</h3><p>在 C 盘或 D 盘新建一个文件夹，例如 <code>D:\<wbr>Claude\<wbr>Claude Desktop</code>，把下列文件放在一起：</p><div class="table"><table class="cols3">
+<thead>
+<tr>
+<th>文件</th>
+<th>什么时候需要</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="nw">ClaudeSetup.ps1</code></td>
+<td data-label="什么时候需要">始终需要</td>
+<td data-label="说明">主脚本</td>
+</tr>
+<tr>
+<td><code class="nw">ClaudeSetup.cmd</code></td>
+<td data-label="什么时候需要">始终需要</td>
+<td data-label="说明">启动文件</td>
+</tr>
+<tr>
+<td><code class="nw">Claude-offline-win32-x64-版本号.msix</code></td>
+<td data-label="什么时候需要">首次安装</td>
+<td data-label="说明">Claude Desktop 离线安装包</td>
+</tr>
+<tr>
+<td><code class="nw">test_gateway.py</code></td>
+<td data-label="什么时候需要">测试中转</td>
+<td data-label="说明">必须是配套的 2.3 版，不要修改内容</td>
+</tr>
+<tr>
+<td><code class="nw">setup-claude-desktop.ps1</code></td>
+<td data-label="什么时候需要">可以不放</td>
+<td data-label="说明">中转设置程序，主脚本已内置</td>
+</tr>
+</tbody>
+</table></div><p>离线安装包请从官方地址下载：</p><p><a class="url" href="https://claude.ai/api/desktop/win32/x64/offline/latest/redirect" rel="noopener">https:/<wbr>/<wbr>claude.ai/<wbr>api/<wbr>desktop/<wbr>win32/<wbr>x64/<wbr>offline/<wbr>latest/<wbr>redirect</a></p><p>ARM 电脑只能使用本机方式，下载时把地址中的 <code class="nw">x64</code> 换成 <code class="nw">arm64</code>。</p><p>根据你的用法，还需要准备：</p><ul>
+<li><strong>装在虚拟机</strong>：一个 Windows 11 x64 的 ISO 文件，放在 D 盘。</li>
+<li><strong>在本机测试中转</strong>：Python 3.8 或更高版本，并加入 PATH。虚拟机里缺少 Python 时，脚本会自动下载安装。</li>
+</ul><div class="note warn">
+<p><strong>注意</strong> 不要把脚本、安装包或 ISO 放进 <code>D:\<wbr>Claude\<wbr>Workspace</code> 或 <code>D:\<wbr>Claude\<wbr>HyperV</code>。前者是与虚拟机共享的工作区，后者存放虚拟机文件。</p>
+</div></section><section class="part" id="23-启动脚本"><h3>2.3 启动脚本</h3><ol>
+<li>双击 <code class="nw">ClaudeSetup.cmd</code>。</li>
+<li>Windows 询问是否允许更改时，点&ldquo;是&rdquo;。</li>
+<li>在新打开的窗口里操作，窗口标题是&ldquo;Claude Desktop 管理（管理员）&rdquo;。</li>
+</ol></section><section class="part" id="24-看懂菜单"><h3>2.4 看懂菜单</h3><div class="table"><table class="cols2 short">
+<thead>
+<tr>
+<th>你看到的内容</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a class="key" href="#m-1-3" title="安装与部署 &rarr; 在本机安装 Claude">1 &rarr; 3</a></td>
+<td data-label="含义">先在主菜单输入 1 并回车，再在子菜单输入 3 并回车</td>
+</tr>
+<tr>
+<td>输入 <code class="nw">0</code></td>
+<td data-label="含义">返回上一级。在主菜单中是退出</td>
+</tr>
+<tr>
+<td>6 位确认码</td>
+<td data-label="含义">接下来会删除数据或更改授权。照着屏幕输入才会执行，直接回车或输入其他内容都是取消</td>
+</tr>
+<tr>
+<td>主菜单里的方括号</td>
+<td data-label="含义">本机的安装和设置状态。只用虚拟机时，显示&ldquo;当前用户未安装 MSIX&rdquo;是正常的</td>
+</tr>
+<tr>
+<td><span class="ink cyan">青色文字</span></td>
+<td data-label="含义">当前正在进行的步骤</td>
+</tr>
+<tr>
+<td><span class="ink green">绿色文字</span></td>
+<td data-label="含义">已经完成</td>
+</tr>
+<tr>
+<td><span class="ink yellow">黄色文字</span></td>
+<td data-label="含义">需要留意的提醒，或建议的下一步</td>
+</tr>
+<tr>
+<td><span class="ink red">红色文字</span></td>
+<td data-label="含义">出错，后面写明原因</td>
+</tr>
+</tbody>
+</table></div></section></section><section class="chapter" id="3-安装到本机"><h2><span class="num">3</span><span>安装到本机</span></h2><p>开始前，请完成<a href="#2-%E5%87%86%E5%A4%87%E5%B7%A5%E4%BD%9C">第 2 章</a>的准备，并把离线安装包放进脚本所在文件夹。</p><section class="step" id="第-1-步安装-claude-desktop"><h3><span aria-hidden="true" class="dot">1</span><span class="sr">第 1 步：</span>安装 Claude Desktop</h3><ol>
+<li>选 <span class="nb"><a class="key" href="#m-1-3" title="安装与部署 &rarr; 在本机安装 Claude">1 &rarr; 3</a>。</span></li>
+<li>等待脚本核对安装包，并把 Claude 安装到 C 盘。安装包较大，期间不要关闭窗口。</li>
+<li>如果提示虚拟机平台待重启，安装完成后重启电脑。</li>
+</ol><div class="note done">
+<p><strong>完成标志</strong> 显示&ldquo;安装结果&rdquo;，下面列出版本和程序位置。</p>
+</div></section><section class="step" id="第-2-步在-claude-中填写中转"><h3><span aria-hidden="true" class="dot">2</span><span class="sr">第 2 步：</span>在 Claude 中填写中转</h3><p>从开始菜单打开 Claude Desktop，按 <a href="#51-%E5%9C%A8-claude-%E4%B8%AD%E5%A1%AB%E5%86%99%E4%B8%AD%E8%BD%AC">5.1 节</a>填写地址和密钥。</p></section><section class="step" id="第-3-步写入推荐设置"><h3><span aria-hidden="true" class="dot">3</span><span class="sr">第 3 步：</span>写入推荐设置</h3><ol>
+<li>选 <span class="nb"><a class="key" href="#m-2" title="设置中转">2</a>，</span>操作对象选&ldquo;2 本机&rdquo;。</li>
+<li>选&ldquo;1 正式设置&rdquo;，等待检测和写入完成。想先看看会改什么，可以先选&ldquo;2 在线预览&rdquo;。</li>
+</ol><p>这一步也会把本机 Cowork 工作盘的大小设为 10 GB，通常不需要再单独运行主菜单 <span class="nb"><a class="key" href="#m-6" title="本机工作区与磁盘">6</a>。</span></p><div class="note done">
+<p><strong>完成标志</strong> 结果汇总显示&ldquo;已备份并写入&rdquo;或&ldquo;已是推荐值&rdquo;。</p>
+</div></section><section class="step" id="第-4-步检查能否使用"><h3><span aria-hidden="true" class="dot">4</span><span class="sr">第 4 步：</span>检查能否使用</h3><ol>
+<li>选 <span class="nb"><a class="key" href="#m-3" title="测试中转">3</a>，</span>操作对象选&ldquo;2 本机&rdquo;，再直接回车，运行标准测试。</li>
+<li>选 <a class="key" href="#m-4-2" title="启用与检查 Cowork &rarr; 本机">4 &rarr; 2</a> 检查 Cowork。在 Claude 窗口核对测试文件夹，点 Allow。</li>
+</ol><div class="note done">
+<p><strong>完成标志</strong> 测试没有失败项，Cowork 检查显示&ldquo;本机验收完成&rdquo;。</p>
+</div></section><section class="step last" id="第-5-步开始使用"><h3><span aria-hidden="true" class="dot">5</span><span class="sr">第 5 步：</span>开始使用</h3><ol>
+<li>选 <a class="key" href="#m-9" title="打开项目目录">9</a> 打开项目目录 <code>D:\<wbr>Claude\<wbr>Workspace\<wbr>Projects</code>，为每个项目新建一个子文件夹。</li>
+<li>在 Claude 中选择具体的项目文件夹。</li>
+</ol><p>想让 Claude 自己的项目文件也保存到 D 盘时，在 Claude 的 Settings &rarr; Desktop app &rarr; Storage folder 中选择 <code>D:\<wbr>Claude\<wbr>NativeStorage</code>。</p></section></section><section class="chapter" id="4-安装到虚拟机"><h2><span class="num">4</span><span>安装到虚拟机</span></h2><p>一共 5 步，中间需要重启一次主机。开始前，请完成<a href="#2-%E5%87%86%E5%A4%87%E5%B7%A5%E4%BD%9C">第 2 章</a>的准备，并准备好离线安装包和 Windows 11 ISO。</p><section class="step" id="第-1-步启用-hyper-v"><h3><span aria-hidden="true" class="dot">1</span><span class="sr">第 1 步：</span>启用 Hyper-V</h3><ol>
+<li>选 <span class="nb"><a class="key" href="#m-5-1" title="虚拟机管理 &rarr; 检查主机配置">5 &rarr; 1</a>，</span>检查电脑是否符合要求。</li>
+<li>选 <span class="nb"><a class="key" href="#m-5-2" title="虚拟机管理 &rarr; 启用 Hyper-V">5 &rarr; 2</a>，</span>输入 1 启用 Hyper-V。</li>
+<li>重启电脑，再打开脚本。</li>
+</ol><div class="note done">
+<p><strong>完成标志</strong> 再次选 <span class="nb"><a class="key" href="#m-5-2" title="虚拟机管理 &rarr; 启用 Hyper-V">5 &rarr; 2</a>，</span>显示&ldquo;主机 Hyper-V 已就绪。&rdquo;</p>
+</div><div class="note tip">
+<p><strong>提示</strong> 启用后，屏幕会建议重启后运行 <span class="nb"><a class="key" href="#m-5-20" title="虚拟机管理 &rarr; 部署 Claude">5 &rarr; 20</a>，</span>那是手动安装的入口。使用自动安装时，请直接做第 2 步。</p>
+</div></section><section class="step" id="第-2-步自动安装-windows-11"><h3><span aria-hidden="true" class="dot">2</span><span class="sr">第 2 步：</span>自动安装 Windows 11</h3><ol>
+<li>选 <span class="nb"><a class="key" href="#m-1-1" title="安装与部署 &rarr; 自动安装 Windows 11 虚拟机">1 &rarr; 1</a>。</span></li>
+<li>确认你有相应的 Windows 许可，输入 1，在弹出的窗口中选择 ISO 文件。</li>
+<li>ISO 里有多个版本时，输入专业版、企业版或教育版对应的编号。</li>
+<li>等待安装、首次登录和账户绑定自动完成。期间不要关闭脚本窗口，也不要操作虚拟机。</li>
+<li>完成后选 <span class="nb"><a class="key" href="#m-5-9" title="虚拟机管理 &rarr; 正常关机">5 &rarr; 9</a>，</span>让虚拟机正常关机。</li>
+</ol><div class="note done">
+<p><strong>完成标志</strong> 显示&ldquo;Administrator 已绑定，每次开机自动登录已启用并通过回读。&rdquo;</p>
+</div><p>中途断开时，重新选 <span class="nb"><a class="key" href="#m-1-1" title="安装与部署 &rarr; 自动安装 Windows 11 虚拟机">1 &rarr; 1</a>。</span>系统已经装好的，脚本会接着完成登录和绑定，不会重新安装。</p><div class="note warn">
+<p><strong>注意</strong> 自动安装只适用于内置 Administrator 账户密码为空的 Windows 11 镜像。镜像不符合时，请看本章末尾的<a href="#%E5%8F%A6%E4%B8%80%E7%A7%8D%E5%81%9A%E6%B3%95%E6%89%8B%E5%8A%A8%E5%AE%89%E8%A3%85-windows">手动安装 Windows</a>。</p>
+</div></section><section class="step" id="第-3-步在虚拟机里部署-claude"><h3><span aria-hidden="true" class="dot">3</span><span class="sr">第 3 步：</span>在虚拟机里部署 Claude</h3><ol>
+<li>选 <span class="nb"><a class="key" href="#m-1-2" title="安装与部署 &rarr; 在虚拟机部署 Claude">1 &rarr; 2</a>，</span>脚本会启动虚拟机。</li>
+<li>阅读共享说明，输入确认码。确认后，虚拟机可以读取、修改和删除 <code>D:\<wbr>Claude\<wbr>Workspace</code> 里的全部文件。工作区里已有文件时，还要再确认一次。</li>
+<li>询问&ldquo;增强会话需远程桌面&rdquo;时，输入 1 启用。单窗口和完整桌面都要用到它。</li>
+<li>等待安装和共享设置完成。</li>
+<li>如果提示来宾安装返回 3010，请在虚拟机里重启 Windows。</li>
+</ol><div class="note done">
+<p><strong>完成标志</strong> 显示&ldquo;当前来宾桌面 Z 盘已通过身份及读写验证。&rdquo;</p>
+</div><p>如果提示&ldquo;启用嵌套需要关机&rdquo;，先选 <a class="key" href="#m-5-9" title="虚拟机管理 &rarr; 正常关机">5 &rarr; 9</a> 关机，再选一次 <span class="nb"><a class="key" href="#m-1-2" title="安装与部署 &rarr; 在虚拟机部署 Claude">1 &rarr; 2</a>。</span></p></section><section class="step" id="第-4-步设置中转"><h3><span aria-hidden="true" class="dot">4</span><span class="sr">第 4 步：</span>设置中转</h3><ol>
+<li>选 <span class="nb"><a class="key" href="#m-5-7" title="虚拟机管理 &rarr; 启动并连接桌面">5 &rarr; 7</a>，</span>打开虚拟机桌面。</li>
+<li>在虚拟机桌面双击&ldquo;Claude 工作环境&rdquo;打开 Claude，按 <a href="#51-%E5%9C%A8-claude-%E4%B8%AD%E5%A1%AB%E5%86%99%E4%B8%AD%E8%BD%AC">5.1 节</a>填写地址和密钥。</li>
+<li>回到主机的脚本窗口，选 <span class="nb"><a class="key" href="#m-2" title="设置中转">2</a>，</span>操作对象选&ldquo;1 虚拟机 ClaudeDesk&rdquo;，再选&ldquo;1 正式设置&rdquo;。</li>
+<li>选 <span class="nb"><a class="key" href="#m-3" title="测试中转">3</a>，</span>操作对象选&ldquo;1 虚拟机 ClaudeDesk&rdquo;，再直接回车，运行标准测试。</li>
+<li>选 <a class="key" href="#m-4-1" title="启用与检查 Cowork &rarr; 虚拟机">4 &rarr; 1</a> 检查 Cowork。在虚拟机桌面的 Claude 窗口核对测试文件夹，点 Allow。</li>
+</ol><div class="note done">
+<p><strong>完成标志</strong> 测试没有失败项，并显示&ldquo;[虚拟机] Cowork 验收通过。&rdquo;</p>
+</div></section><section class="step last" id="第-5-步创建桌面快捷方式"><h3><span aria-hidden="true" class="dot">5</span><span class="sr">第 5 步：</span>创建桌面快捷方式</h3><p>选 <span class="nb"><a class="key" href="#m-10" title="创建桌面快捷方式">10</a>，</span>再选一种打开方式：</p><div class="table"><table class="cols4 short">
+<thead>
+<tr>
+<th>选择</th>
+<th>显示内容</th>
+<th>使用的输入法</th>
+<th>管理员权限提示</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a class="key" href="#m-10-1" title="创建桌面快捷方式 &rarr; 单窗口，使用本机输入法">10 &rarr; 1</a></td>
+<td data-label="显示内容">Claude 窗口</td>
+<td data-label="使用的输入法">主机的输入法</td>
+<td data-label="管理员权限提示">虚拟机没开机时才出现</td>
+</tr>
+<tr>
+<td><a class="key" href="#m-10-2" title="创建桌面快捷方式 &rarr; 单窗口，使用虚拟机输入法">10 &rarr; 2</a></td>
+<td data-label="显示内容">Claude 窗口</td>
+<td data-label="使用的输入法">虚拟机里的输入法。优先支持清风，其他第三方输入法未测试</td>
+<td data-label="管理员权限提示">虚拟机没开机时才出现</td>
+</tr>
+<tr>
+<td><a class="key" href="#m-10-3" title="创建桌面快捷方式 &rarr; 完整桌面（增强会话）">10 &rarr; 3</a></td>
+<td data-label="显示内容">完整桌面</td>
+<td data-label="使用的输入法">虚拟机里的输入法</td>
+<td data-label="管理员权限提示">每次都会出现</td>
+</tr>
+</tbody>
+</table></div><ul>
+<li>不确定选哪个时，先用 <span class="nb"><a class="key" href="#m-10-1" title="创建桌面快捷方式 &rarr; 单窗口，使用本机输入法">10 &rarr; 1</a>。</span></li>
+<li>选 <a class="key" href="#m-10-3" title="创建桌面快捷方式 &rarr; 完整桌面（增强会话）">10 &rarr; 3</a> 后会立即连接，并打开 Claude。</li>
+<li>桌面上只保留一个&ldquo;Claude Desktop（虚拟机）&rdquo;快捷方式，重新选择会替换原来的打开方式。</li>
+<li>第一次打开单窗口时，按 Windows 提示输入虚拟机账户的密码。不清楚时，选 <a class="key" href="#m-5-18" title="虚拟机管理 &rarr; 查看登录与共享账户">5 &rarr; 18</a> 查看。</li>
+</ul><div class="note done">
+<p><strong>完成标志</strong> 双击桌面的&ldquo;Claude Desktop（虚拟机）&rdquo;，Claude 正常打开。</p>
+</div></section><section class="part" id="另一种做法手动安装-windows"><h3>另一种做法：手动安装 Windows</h3><p>镜像不符合自动安装的条件，或想自己选择分区和账户时，用下面的步骤代替第 2 步和第 3 步：</p><ol>
+<li>选 <span class="nb"><a class="key" href="#m-5-20" title="虚拟机管理 &rarr; 部署 Claude">5 &rarr; 20</a>，</span>粘贴 ISO 的完整路径，输入 1 创建虚拟机。</li>
+<li>虚拟机窗口出现&ldquo;Press any key&rdquo;时，单击画面并按空格，再按 Windows 的提示安装。键盘和鼠标没有反应时，用 <a class="key" href="#m-5-15" title="虚拟机管理 &rarr; 安装键鼠操作">5 &rarr; 15</a> 代为按键。</li>
+<li>在虚拟机里创建一个带密码的本地管理员账户，进入桌面。</li>
+<li>选 <a class="key" href="#m-5-9" title="虚拟机管理 &rarr; 正常关机">5 &rarr; 9</a> 关机，再选一次 <span class="nb"><a class="key" href="#m-5-20" title="虚拟机管理 &rarr; 部署 Claude">5 &rarr; 20</a>。</span>这次出现&ldquo;Press any key&rdquo;时不要按键，等待系统从硬盘启动。</li>
+<li>进入桌面后，输入 1 继续部署，填写虚拟机的用户名和密码。用户名写成 <code>.\<wbr>用户名</code>，密码不能用 PIN 代替。后面的提示与第 3 步相同。</li>
+<li>部署完成后选 <span class="nb"><a class="key" href="#m-1-5" title="安装与部署 &rarr; 重新注册虚拟机">1 &rarr; 5</a>，</span>按提示再填写一次账户和密码。脚本会补建登录记录，之后才能使用自动登录和桌面快捷方式。</li>
+</ol><p>完成后，接着做第 4 步和第 5 步。</p></section></section><section class="chapter" id="5-设置和测试中转"><h2><span class="num">5</span><span>设置和测试中转</span></h2><section class="part" id="51-在-claude-中填写中转"><h3>5.1 在 Claude 中填写中转</h3><p>在<strong>要使用 Claude 的那个桌面</strong>上操作。本机和虚拟机要分别填写。</p><ol>
+<li>打开 Claude Desktop。没有 Developer 菜单时，选 Help &rarr; Troubleshooting &rarr; Enable Developer Mode。</li>
+<li>选 Developer &rarr; Configure Third-Party Inference，在右上角选中要用的配置，没有就新建一个。</li>
+<li>在 Connection &rarr; Inference provider 选 Gateway，再填写下表中的三项。</li>
+<li>点 Apply Changes，再点 Save & Restart 或 Relaunch now。</li>
+</ol><div class="table"><table class="cols2 short">
+<thead>
+<tr>
+<th>填写项</th>
+<th>要求</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>中转地址</td>
+<td data-label="要求">以 <code class="nw">https://</code> 开头，末尾不要带 <code class="nw">/v1</code>。只有地址是 <code class="nw">127.0.0.1</code> 或 <code class="nw">localhost</code> 时才能用 <code class="nw">http://</code></td>
+</tr>
+<tr>
+<td>鉴权方式</td>
+<td data-label="要求">按中转服务商的说明选择</td>
+</tr>
+<tr>
+<td>密钥</td>
+<td data-label="要求">由中转服务商提供</td>
+</tr>
+</tbody>
+</table></div><div class="note warn">
+<p><strong>注意</strong> 只点 Test connection 或 Export 不会保存设置，必须点 Apply Changes 并重新启动 Claude。</p>
+</div></section><section class="part" id="52-写入推荐设置"><h3>5.2 写入推荐设置</h3><p>选 <span class="nb"><a class="key" href="#m-2" title="设置中转">2</a>，</span>选择操作对象，再选下面的一项。操作虚拟机前，先用 <a class="key" href="#m-5-7" title="虚拟机管理 &rarr; 启动并连接桌面">5 &rarr; 7</a> 启动它并进入桌面。</p><div class="table"><table class="cols4 short tail">
+<thead>
+<tr>
+<th>选项</th>
+<th>作用</th>
+<th>联网</th>
+<th>修改设置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 正式设置</td>
+<td data-label="作用">检测中转，备份原配置，写入推荐设置</td>
+<td data-label="联网">是，可能计费</td>
+<td data-label="修改设置">是</td>
+</tr>
+<tr>
+<td>2 在线预览</td>
+<td data-label="作用">完整检测一遍，只显示将要修改的内容</td>
+<td data-label="联网">是，可能计费</td>
+<td data-label="修改设置">否</td>
+</tr>
+<tr>
+<td>3 离线预览</td>
+<td data-label="作用">不检测中转，只显示能确定的修改</td>
+<td data-label="联网">否</td>
+<td data-label="修改设置">否</td>
+</tr>
+<tr>
+<td>4 配置诊断</td>
+<td data-label="作用">检查能否找到有效的中转配置</td>
+<td data-label="联网">否</td>
+<td data-label="修改设置">否</td>
+</tr>
+</tbody>
+</table></div><p>正式设置会修改这些内容：</p><ul>
+<li><strong>模型</strong>：只保留实测可用的模型，去掉重复的别名，默认使用最新的 Sonnet。</li>
+<li><strong>网络</strong>：允许 Cowork 访问所有外部网站。</li>
+<li><strong>权限</strong>：至少有一种安全检查可用时，开启 Auto 模式和 Cowork 的自动批准，否则关闭。</li>
+<li><strong>功能</strong>：开启 Code、Projects、计划任务、技能、插件、内置浏览器和 Artifacts 等。</li>
+<li><strong>指令</strong>：原来没有组织指令时，写入&ldquo;默认使用简体中文回答；代码注释使用中文&rdquo;。</li>
+<li><strong>保护</strong>：禁止 Claude 读取 <code class="nw">.env</code> 密钥文件。</li>
+</ul><div class="note warn">
+<p><strong>注意</strong> 访问所有外部网站和自动批准会放宽限制。请先用在线预览核对，再决定是否写入。</p>
+</div><ul>
+<li>Claude 会加密保存密钥。脚本读取不到时，会请你粘贴一次，只用于这次检测。</li>
+<li>设置完成后，如果 Claude 显示登录界面，请选择使用第三方配置启动，不要登录 Anthropic 账号。</li>
+</ul><p>想恢复原来的设置时，查看结果汇总末尾的备份位置和 <code class="nw">Copy-Item</code> 命令。先完全退出 Claude，再在同一个系统里运行那条命令。</p></section><section class="part" id="53-测试中转"><h3>5.3 测试中转</h3><p>选 <span class="nb"><a class="key" href="#m-3" title="测试中转">3</a>，</span>选择操作对象，再选测试范围：</p><div class="table"><table class="cols3 short">
+<thead>
+<tr>
+<th>选项</th>
+<th>范围</th>
+<th>适合的情况</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 快速测试</td>
+<td data-label="范围">5 项</td>
+<td data-label="适合的情况">只检查连通、鉴权等基础项目</td>
+</tr>
+<tr>
+<td>2 标准测试</td>
+<td data-label="范围">19 项</td>
+<td data-label="适合的情况">平时使用。直接回车就是这一项</td>
+</tr>
+<tr>
+<td>3 完整测试</td>
+<td data-label="范围">20 项，多一项长响应</td>
+<td data-label="适合的情况">更换中转后全面检查一次</td>
+</tr>
+<tr>
+<td>4 自定义测试</td>
+<td data-label="范围">前 5 项加自选项目</td>
+<td data-label="适合的情况">只复查某几项</td>
+</tr>
+</tbody>
+</table></div><p>测试结果的含义：</p><div class="table"><table class="cols2 short">
+<thead>
+<tr>
+<th>结果</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PASS</td>
+<td data-label="含义">通过</td>
+</tr>
+<tr>
+<td>INFO</td>
+<td data-label="含义">供参考的信息</td>
+</tr>
+<tr>
+<td>WARN</td>
+<td data-label="含义">兼容性有差异，不一定影响使用</td>
+</tr>
+<tr>
+<td>FAIL</td>
+<td data-label="含义">未通过。先看 T01 和 T02，它们对应连通性和鉴权</td>
+</tr>
+</tbody>
+</table></div><p>测试会真实调用模型，可能产生费用。完整测试中的长响应大约生成 1 万输出 token。第 19 项会访问其他 Claude 相关网站和公共 CDN，不会带上你的密钥。</p></section><section class="part" id="54-检查-cowork"><h3>5.4 检查 Cowork</h3><p>脚本会新建一个测试文件夹，让 Claude 在里面完成一个小任务，再核对结果。</p><div class="table"><table class="cols2 menu">
+<thead>
+<tr>
+<th>编号</th>
+<th>检查范围</th>
+</tr>
+</thead>
+<tbody>
+<tr id="m-4-1">
+<td><span class="key def">4 &rarr; 1</span></td>
+<td data-label="检查范围">虚拟机</td>
+</tr>
+<tr id="m-4-2">
+<td><span class="key def">4 &rarr; 2</span></td>
+<td data-label="检查范围">本机</td>
+</tr>
+<tr id="m-4-3">
+<td><span class="key def">4 &rarr; 3</span></td>
+<td data-label="检查范围">虚拟机和本机同时检查</td>
+</tr>
+</tbody>
+</table></div><ol>
+<li>检查虚拟机时，先用 <a class="key" href="#m-5-7" title="虚拟机管理 &rarr; 启动并连接桌面">5 &rarr; 7</a> 打开完整桌面。</li>
+<li>选择检查范围。</li>
+<li>切换到对应的桌面，在 Claude 窗口核对测试文件夹，点 Allow。</li>
+<li>脚本会自动发送一次任务。没有发送成功时，按屏幕提示手动发送。</li>
+<li>等待结果，最长约 20 分钟。检查会调用模型，可能产生费用。</li>
+</ol></section><section class="part" id="55-更换中转或密钥"><h3>5.5 更换中转或密钥</h3><ol>
+<li>按 <a href="#51-%E5%9C%A8-claude-%E4%B8%AD%E5%A1%AB%E5%86%99%E4%B8%AD%E8%BD%AC">5.1 节</a>修改地址或密钥，点 Apply Changes 并重新启动 Claude。</li>
+<li>选 <span class="nb"><a class="key" href="#m-2" title="设置中转">2</a>，</span>选择操作对象，再选&ldquo;1 正式设置&rdquo;，更新模型列表。</li>
+</ol><p>主菜单 <a class="key" href="#m-12" title="更新测试密钥">12</a> 只更换测试本机中转时用的密钥，关闭脚本后失效。它不会修改 Claude 保存的密钥，也不影响虚拟机。</p></section></section><section class="chapter" id="6-日常使用"><h2><span class="num">6</span><span>日常使用</span></h2><section class="part" id="61-打开虚拟机里的-claude"><h3>6.1 打开虚拟机里的 Claude</h3><div class="table"><table class="cols2">
+<thead>
+<tr>
+<th>方法</th>
+<th>适合的情况</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>双击&ldquo;Claude Desktop（虚拟机）&rdquo;快捷方式</td>
+<td data-label="适合的情况">日常使用。虚拟机没有开机时会自动启动</td>
+</tr>
+<tr>
+<td>选 <a class="key" href="#m-5-7" title="虚拟机管理 &rarr; 启动并连接桌面">5 &rarr; 7</a></td>
+<td data-label="适合的情况">需要完整桌面，或要恢复 Z 盘和代理</td>
+</tr>
+<tr>
+<td>在虚拟机桌面双击&ldquo;Claude 工作环境&rdquo;</td>
+<td data-label="适合的情况">已经在虚拟机桌面里</td>
+</tr>
+</tbody>
+</table></div><ul>
+<li>双击后请求管理员权限时，点&ldquo;是&rdquo;即可。</li>
+<li>关闭单窗口后，Claude 仍在虚拟机后台运行，再次双击快捷方式就能恢复。</li>
+<li>选 <a class="key" href="#m-5-7" title="虚拟机管理 &rarr; 启动并连接桌面">5 &rarr; 7</a> 会断开单窗口，但不会结束 Claude。</li>
+<li>单窗口不传输声音和麦克风。需要听声音时，请使用完整桌面。</li>
+</ul><div class="note warn">
+<p><strong>注意</strong> Claude 不能同时在单窗口和完整桌面里运行。改用另一种快捷方式打开时，脚本会结束原来的 Claude，正在进行的任务会中断。请等任务完成再切换。</p>
+</div></section><section class="part" id="62-输入中文"><h3>6.2 输入中文</h3><ul>
+<li>用 <a class="key" href="#m-10-1" title="创建桌面快捷方式 &rarr; 单窗口，使用本机输入法">10 &rarr; 1</a> 创建的单窗口，直接使用主机的输入法。</li>
+<li>用 <a class="key" href="#m-10-2" title="创建桌面快捷方式 &rarr; 单窗口，使用虚拟机输入法">10 &rarr; 2</a> 创建的单窗口，使用虚拟机里的输入法。使用清风时，先在虚拟机里启动一次清风，再选 <span class="nb"><a class="key" href="#m-10-2" title="创建桌面快捷方式 &rarr; 单窗口，使用虚拟机输入法">10 &rarr; 2</a>。</span></li>
+<li>任意单窗口都可以按 <span class="nb"><span class="keys"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>I</kbd></span>，</span>打开一个使用主机输入法的输入框。</li>
+</ul><div class="table"><table class="cols2 short">
+<thead>
+<tr>
+<th>输入框按键</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="keys"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>I</kbd></span></td>
+<td data-label="作用">打开输入框。被其他软件占用时，改按 <span class="keys"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F8</kbd></span></td>
+</tr>
+<tr>
+<td><span class="keys"><kbd>Win</kbd>+<kbd>空格</kbd></span></td>
+<td data-label="作用">切换输入法</td>
+</tr>
+<tr>
+<td><span class="keys"><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span></td>
+<td data-label="作用">把文字粘贴到 Claude，不会自动发送</td>
+</tr>
+<tr>
+<td><span class="keys"><kbd>Esc</kbd></span></td>
+<td data-label="作用">取消</td>
+</tr>
+</tbody>
+</table></div></section><section class="part" id="63-传文件和复制文字"><h3>6.3 传文件和复制文字</h3><ul>
+<li><strong>文件</strong>：放进主机的 <code>D:\<wbr>Claude\<wbr>Workspace\<wbr>Projects</code>，在虚拟机里打开 <code>Z:\<wbr>Projects</code> 就能看到同一份文件。反过来也一样。</li>
+<li><strong>文字</strong>：可以直接在主机和虚拟机之间复制粘贴。不能同步时，选 <a class="key" href="#m-5-13" title="虚拟机管理 &rarr; 修复剪贴板同步">5 &rarr; 13</a> 修复。</li>
+</ul><p>在虚拟机的 Claude 中选择文件夹时，请选 <code>Z:\<wbr>Projects</code> 下面的具体项目文件夹。</p></section><section class="part" id="64-断开和关机"><h3>6.4 断开和关机</h3><div class="table"><table class="cols2 short">
+<thead>
+<tr>
+<th>想做的事</th>
+<th>方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>暂时离开，虚拟机继续运行</td>
+<td data-label="方法">单窗口直接关闭即可。完整桌面关闭窗口后选择断开，或选 <a class="key" href="#m-5-8" title="虚拟机管理 &rarr; 断开连接">5 &rarr; 8</a></td>
+</tr>
+<tr>
+<td>关闭虚拟机</td>
+<td data-label="方法">选 <a class="key" href="#m-5-9" title="虚拟机管理 &rarr; 正常关机">5 &rarr; 9</a></td>
+</tr>
+</tbody>
+</table></div><p>主机关机时，虚拟机会自动正常关机。主机开机后，虚拟机不会自动启动，双击快捷方式或选 <a class="key" href="#m-5-7" title="虚拟机管理 &rarr; 启动并连接桌面">5 &rarr; 7</a> 时才会启动。</p></section><section class="part" id="65-备份虚拟机"><h3>6.5 备份虚拟机</h3><p>先选 <a class="key" href="#m-5-9" title="虚拟机管理 &rarr; 正常关机">5 &rarr; 9</a> 关机，再选备份方式：</p><div class="table"><table class="cols3 menu">
+<thead>
+<tr>
+<th>编号</th>
+<th>方式</th>
+<th>适合的情况</th>
+</tr>
+</thead>
+<tbody>
+<tr id="m-5-10-2">
+<td><span class="key def">5 &rarr; 10 &rarr; 2</span></td>
+<td data-label="方式">完整离线导出</td>
+<td data-label="适合的情况">长期保存。导出到 <code>D:\<wbr>Claude\<wbr>Backups</code>，所需空间约为虚拟机文件的大小再加 5 GB</td>
+</tr>
+<tr id="m-5-10-1">
+<td><span class="key def">5 &rarr; 10 &rarr; 1</span></td>
+<td data-label="方式">离线检查点</td>
+<td data-label="适合的情况">做有风险的改动前，临时保留当前状态</td>
+</tr>
+</tbody>
+</table></div><ul>
+<li>两种方式都不包含工作区，请另外备份 <code>D:\<wbr>Claude\<wbr>Workspace</code>。</li>
+<li>导出的文件与虚拟机在同一个磁盘上，请再复制一份到其他硬盘。</li>
+</ul><div class="note warn">
+<p><strong>注意</strong> 有检查点时，脚本会停用自动登录和快捷方式直连。用完检查点后，请在 Hyper-V 管理器中删除它。</p>
+</div></section><section class="part" id="66-让虚拟机使用主机的代理"><h3>6.6 让虚拟机使用主机的代理</h3><p>主机在 <code class="nw">127.0.0.1:10808</code> 上有正在运行的 HTTP 代理时，虚拟机可以共用它。脚本在连接虚拟机时会自动尝试启用，也可以手动操作：</p><div class="table"><table class="cols3 menu">
+<thead>
+<tr>
+<th>编号</th>
+<th>名称</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr id="m-5-22-1">
+<td><span class="key def">5 &rarr; 22 &rarr; 1</span></td>
+<td data-label="名称">检测并启用</td>
+<td data-label="作用">检测代理，并让虚拟机的当前用户使用它</td>
+</tr>
+<tr id="m-5-22-2">
+<td><span class="key def">5 &rarr; 22 &rarr; 2</span></td>
+<td data-label="名称">恢复来宾原设置并撤销转发</td>
+<td data-label="作用">恢复虚拟机原来的代理设置。下次用脚本连接时会再次尝试启用</td>
+</tr>
+<tr id="m-5-22-3">
+<td><span class="key def">5 &rarr; 22 &rarr; 3</span></td>
+<td data-label="名称">仅检测</td>
+<td data-label="作用">只检查，不修改</td>
+</tr>
+</tbody>
+</table></div><p>代理必须是不需要登录的 HTTP 端口或混合端口，只支持 SOCKS5 的端口不能使用。</p></section></section><section class="chapter" id="7-更新"><h2><span class="num">7</span><span>更新</span></h2><section class="part" id="71-更新-claude-desktop"><h3>7.1 更新 Claude Desktop</h3><ol>
+<li>保存 Claude 中的工作。</li>
+<li>选 <span class="nb"><a class="key" href="#m-1-4" title="安装与部署 &rarr; 程序更新">1 &rarr; 4</a>。</span>脚本会显示官方最新版本，以及本机和虚拟机里已安装的版本。</li>
+<li>询问&ldquo;虚拟机未启动&rdquo;时，输入 1 启动并一起检查，或输入 0 只检查本机。</li>
+<li>有新版本时，脚本会自动下载安装包，核对版本和数字签名，再更新版本较旧的一边或两边。</li>
+</ol><div class="note done">
+<p><strong>完成标志</strong> 显示&ldquo;本机已更新到&hellip;&hellip;&rdquo;或&ldquo;虚拟机已更新到&hellip;&hellip;&rdquo;。已是最新时，显示&ldquo;已检查的 Claude Desktop 都是最新版本，不需要更新。&rdquo;</p>
+</div><p>安装包有好几 GB。下载中断后，重新选 <a class="key" href="#m-1-4" title="安装与部署 &rarr; 程序更新">1 &rarr; 4</a> 会接着下载。更新完成后，旧的 <code class="nw">.msix</code> 文件可以手动删除。</p><p><strong>自动下载失败时</strong>，改为手动下载：</p><ol>
+<li>按提示输入 1，用浏览器打开官方下载地址。</li>
+<li>把下载好的 <code class="nw">.msix</code> 文件放进脚本所在文件夹。</li>
+<li>再选一次 <span class="nb"><a class="key" href="#m-1-4" title="安装与部署 &rarr; 程序更新">1 &rarr; 4</a>，</span>脚本会直接用它更新。</li>
+</ol></section><section class="part" id="72-更新模型列表"><h3>7.2 更新模型列表</h3><p>更新 Claude 不会改变模型列表。中转增加了新模型时，选 <span class="nb"><a class="key" href="#m-2" title="设置中转">2</a>，</span>选择操作对象，再选&ldquo;1 正式设置&rdquo;。脚本会重新检测，并写入新的列表。</p><p><a class="key" href="#m-1-4" title="安装与部署 &rarr; 程序更新">1 &rarr; 4</a> 结束时，脚本也会询问是否进入设置中转，输入 1 就能直接进入。</p></section><section class="part" id="73-更新脚本"><h3>7.3 更新脚本</h3><ol>
+<li>关闭脚本窗口。</li>
+<li>用新文件覆盖原来的 <code class="nw">ClaudeSetup.ps1</code>，文件名和位置保持不变。</li>
+<li>使用虚拟机时，选 <a class="key" href="#m-5-7" title="虚拟机管理 &rarr; 启动并连接桌面">5 &rarr; 7</a> 连接一次。脚本会自动更新虚拟机里的副本。</li>
+</ol><p>升级后第一次双击单窗口快捷方式时，可能会请求一次管理员权限，属于正常情况。</p></section></section><section class="chapter" id="8-重装主机系统后恢复虚拟机"><h2><span class="num">8</span><span>重装主机系统后恢复虚拟机</span></h2><p>虚拟机的文件都在 D 盘。只要 D 盘没有被格式化，重装主机的 Windows 后就能找回原来的虚拟机，里面的系统、Claude 和文件都会保留。</p><section class="part" id="81-重装之前"><h3>8.1 重装之前</h3><ol>
+<li>在虚拟机里检查系统盘是否开启了 BitLocker。已开启时请先关闭，否则脚本不会重建虚拟机配置。</li>
+<li>选 <span class="nb"><a class="key" href="#m-5-18" title="虚拟机管理 &rarr; 查看登录与共享账户">5 &rarr; 18</a>，</span>记下虚拟机的登录账户，并确认你知道它的密码。</li>
+<li>选 <span class="nb"><a class="key" href="#m-5-9" title="虚拟机管理 &rarr; 正常关机">5 &rarr; 9</a>，</span>让虚拟机正常关机。</li>
+<li>选 <span class="nb"><a class="key" href="#m-5-11" title="虚拟机管理 &rarr; 资源与磁盘位置">5 &rarr; 11</a>，</span>确认检查点数量为 0。有检查点时，先在 Hyper-V 管理器中删除。</li>
+<li>选 <a class="key" href="#m-5-10-2" title="虚拟机管理 &rarr; 检查点与备份 &rarr; 完整离线导出">5 &rarr; 10 &rarr; 2</a> 完整导出，再把 <code>D:\<wbr>Claude\<wbr>Backups</code> 和 <code>D:\<wbr>Claude\<wbr>Workspace</code> 复制到其他硬盘。</li>
+<li>脚本文件夹在 C 盘时，先把它复制到 D 盘。</li>
+<li>重装时只处理 C 盘，不要格式化 D 盘。</li>
+</ol><p>本机 Claude 的会话和设置在 C 盘，重装后不会保留，需要时请先自行备份。</p></section><section class="part" id="82-重装之后"><h3>8.2 重装之后</h3><ol>
+<li>双击 <code class="nw">ClaudeSetup.cmd</code>，选 <a class="key" href="#m-5-2" title="虚拟机管理 &rarr; 启用 Hyper-V">5 &rarr; 2</a> 启用 Hyper-V，然后重启电脑。</li>
+<li>重新打开脚本，选 <span class="nb"><a class="key" href="#m-1-5" title="安装与部署 &rarr; 重新注册虚拟机">1 &rarr; 5</a>。</span>脚本会在 <code>D:\<wbr>Claude\<wbr>HyperV</code> 里查找虚拟机。</li>
+<li>选择备份方式。没有备份过时选&ldquo;1 完整备份&rdquo;，已有完整备份时选&ldquo;2 只备份配置&rdquo;。D 盘空间不够时，先把 <code>D:\<wbr>Claude\<wbr>HyperV\<wbr>ClaudeDesk</code> 复制到其他硬盘，再选 2。</li>
+<li>提示需要重建配置时，核对说明，输入确认码。原来的系统盘会保留。</li>
+<li>在弹出的窗口里，填写虚拟机原来的账户和密码。</li>
+<li>显示&ldquo;恢复完成&rdquo;后，选 <a class="key" href="#m-5-6" title="虚拟机管理 &rarr; 配置共享与快捷方式">5 &rarr; 6</a> 恢复共享。按提示输入确认码，询问&ldquo;增强会话需远程桌面&rdquo;时输入 1。</li>
+<li>选 <span class="nb"><a class="key" href="#m-10" title="创建桌面快捷方式">10</a>，</span>重新创建桌面快捷方式。</li>
+</ol><div class="note done">
+<p><strong>完成标志</strong> 显示&ldquo;恢复完成&rdquo;，上方还有&ldquo;桌面已可使用&rdquo;。</p>
+</div><p>中途停下时，重新选 <span class="nb"><a class="key" href="#m-1-5" title="安装与部署 &rarr; 重新注册虚拟机">1 &rarr; 5</a>，</span>脚本会从没有完成的步骤继续。</p><p>重建配置后，虚拟机里可能有两处变化：</p><div class="table"><table class="cols2">
+<thead>
+<tr>
+<th>变化</th>
+<th>处理办法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PIN 不能用了</td>
+<td data-label="处理办法">改用密码登录，再重新设置 PIN</td>
+</tr>
+<tr>
+<td>Windows 需要重新激活</td>
+<td data-label="处理办法">在虚拟机的 Windows 设置里重新激活</td>
+</tr>
+</tbody>
+</table></div></section></section><section class="chapter" id="9-卸载与清理"><h2><span class="num">9</span><span>卸载与清理</span></h2><div class="note danger">
+<p><strong>警告</strong> 清理会永久删除 Claude 的会话、设置和密钥，请先备份。脚本会先列出清单，输入确认码后才删除。</p>
+</div><div class="table"><table class="cols4 menu">
+<thead>
+<tr>
+<th>编号</th>
+<th>名称</th>
+<th>会删除</th>
+<th>会保留</th>
+</tr>
+</thead>
+<tbody>
+<tr id="m-8-1">
+<td><span class="key def">8 &rarr; 1</span></td>
+<td data-label="名称">清理本机</td>
+<td data-label="会删除">本机的 Claude 和数据</td>
+<td data-label="会保留">虚拟机，以及打开它的快捷方式</td>
+</tr>
+<tr id="m-8-2">
+<td><span class="key def">8 &rarr; 2</span></td>
+<td data-label="名称">清理虚拟机</td>
+<td data-label="会删除">虚拟机里的 Claude 和数据、Z 盘共享设置，以及主机上的虚拟机快捷方式和连接记录</td>
+<td data-label="会保留">虚拟机、磁盘和里面的 Windows</td>
+</tr>
+<tr id="m-8-3">
+<td><span class="key def">8 &rarr; 3</span></td>
+<td data-label="名称">全部删除</td>
+<td data-label="会删除">整台虚拟机及其文件、专用共享和网络，以及本机的 Claude 和数据</td>
+<td data-label="会保留">见下方说明</td>
+</tr>
+</tbody>
+</table></div><ul>
+<li><a class="key" href="#m-8-2" title="卸载与清理 &rarr; 清理虚拟机">8 &rarr; 2</a> 之前，先选 <a class="key" href="#m-5-7" title="虚拟机管理 &rarr; 启动并连接桌面">5 &rarr; 7</a> 启动虚拟机并进入桌面。清理后，虚拟机的代理仍指向主机，需要恢复时选 <span class="nb"><a class="key" href="#m-5-22-2" title="虚拟机管理 &rarr; 来宾使用主机代理 &rarr; 恢复来宾原设置并撤销转发">5 &rarr; 22 &rarr; 2</a>。</span></li>
+<li><a class="key" href="#m-8-3" title="卸载与清理 &rarr; 全部删除">8 &rarr; 3</a> 先删除虚拟机，再清理本机，两步各输入一次确认码。虚拟机开着时，会先询问是否关机。虚拟机没有删除成功时，不会继续清理本机。</li>
+<li>只想删除虚拟机时，关机后选 <span class="nb"><a class="key" href="#m-5-14" title="虚拟机管理 &rarr; 删除虚拟机">5 &rarr; 14</a>。</span></li>
+</ul><p>三种清理都会保留：脚本文件、日志、工作区里的项目、ISO、导出的备份、用户文件夹里的 <code class="nw">.claude</code> 和 Hyper-V 功能。脚本测试时留下的 <code class="nw">Cowork-Check-</code> 文件夹会一并清理，最近一小时内的除外。</p></section><section class="chapter" id="10-菜单参考"><h2><span class="num">10</span><span>菜单参考</span></h2><section class="part" id="101-主菜单"><h3>10.1 主菜单</h3><div class="table"><table class="cols4 menu tail">
+<thead>
+<tr>
+<th>编号</th>
+<th>名称</th>
+<th>作用</th>
+<th>详细说明</th>
+</tr>
+</thead>
+<tbody>
+<tr id="m-1">
+<td><span class="key def">1</span></td>
+<td data-label="名称">安装与部署</td>
+<td data-label="作用">首次安装、更新 Claude、恢复虚拟机</td>
+<td data-label="详细说明"><a href="#102-%E5%AE%89%E8%A3%85%E4%B8%8E%E9%83%A8%E7%BD%B2">10.2</a></td>
+</tr>
+<tr id="m-2">
+<td><span class="key def">2</span></td>
+<td data-label="名称">设置中转</td>
+<td data-label="作用">写入推荐设置，更新模型列表</td>
+<td data-label="详细说明"><a href="#52-%E5%86%99%E5%85%A5%E6%8E%A8%E8%8D%90%E8%AE%BE%E7%BD%AE">5.2</a></td>
+</tr>
+<tr id="m-3">
+<td><span class="key def">3</span></td>
+<td data-label="名称">测试中转</td>
+<td data-label="作用">检查中转和模型能否正常使用</td>
+<td data-label="详细说明"><a href="#53-%E6%B5%8B%E8%AF%95%E4%B8%AD%E8%BD%AC">5.3</a></td>
+</tr>
+<tr id="m-4">
+<td><span class="key def">4</span></td>
+<td data-label="名称">启用与检查 Cowork</td>
+<td data-label="作用">让 Claude 完成一个测试任务，确认能读写文件</td>
+<td data-label="详细说明"><a href="#54-%E6%A3%80%E6%9F%A5-cowork">5.4</a></td>
+</tr>
+<tr id="m-5">
+<td><span class="key def">5</span></td>
+<td data-label="名称">虚拟机管理</td>
+<td data-label="作用">启动、关机、共享、备份、修复和删除虚拟机</td>
+<td data-label="详细说明"><a href="#103-%E8%99%9A%E6%8B%9F%E6%9C%BA%E7%AE%A1%E7%90%86">10.3</a></td>
+</tr>
+<tr id="m-6">
+<td><span class="key def">6</span></td>
+<td data-label="名称">本机工作区与磁盘</td>
+<td data-label="作用">创建工作区文件夹，把本机 Cowork 工作盘设为 10 GB。运行前先从系统托盘完全退出 Claude</td>
+<td data-label="详细说明"><a href="#3-%E5%AE%89%E8%A3%85%E5%88%B0%E6%9C%AC%E6%9C%BA">第 3 章</a></td>
+</tr>
+<tr id="m-7">
+<td><span class="key def">7</span></td>
+<td data-label="名称">查看状态</td>
+<td data-label="作用">显示本机的 Claude 版本、服务、中转配置、磁盘空间和配套文件</td>
+<td data-label="详细说明"><a href="#111-%E5%85%88%E5%81%9A%E8%BF%99%E4%B8%89%E6%AD%A5">11.1</a></td>
+</tr>
+<tr id="m-8">
+<td><span class="key def">8</span></td>
+<td data-label="名称">卸载与清理</td>
+<td data-label="作用">清理本机、虚拟机，或全部删除</td>
+<td data-label="详细说明"><a href="#9-%E5%8D%B8%E8%BD%BD%E4%B8%8E%E6%B8%85%E7%90%86">第 9 章</a></td>
+</tr>
+<tr id="m-9">
+<td><span class="key def">9</span></td>
+<td data-label="名称">打开项目目录</td>
+<td data-label="作用">打开 <code>D:\<wbr>Claude\<wbr>Workspace\<wbr>Projects</code></td>
+<td data-label="详细说明"><a href="#63-%E4%BC%A0%E6%96%87%E4%BB%B6%E5%92%8C%E5%A4%8D%E5%88%B6%E6%96%87%E5%AD%97">6.3</a></td>
+</tr>
+<tr id="m-10">
+<td><span class="key def">10</span></td>
+<td data-label="名称">创建桌面快捷方式</td>
+<td data-label="作用">创建、检查或撤销虚拟机的打开方式</td>
+<td data-label="详细说明"><a href="#104-%E5%88%9B%E5%BB%BA%E6%A1%8C%E9%9D%A2%E5%BF%AB%E6%8D%B7%E6%96%B9%E5%BC%8F">10.4</a></td>
+</tr>
+<tr id="m-11">
+<td><span class="key def">11</span></td>
+<td data-label="名称">打开日志目录</td>
+<td data-label="作用">打开脚本所在文件夹的 <code class="nw">logs</code></td>
+<td data-label="详细说明"><a href="#114-%E6%9F%A5%E7%9C%8B%E6%97%A5%E5%BF%97">11.4</a></td>
+</tr>
+<tr id="m-12">
+<td><span class="key def">12</span></td>
+<td data-label="名称">更新测试密钥</td>
+<td data-label="作用">更换测试本机中转时用的密钥</td>
+<td data-label="详细说明"><a href="#55-%E6%9B%B4%E6%8D%A2%E4%B8%AD%E8%BD%AC%E6%88%96%E5%AF%86%E9%92%A5">5.5</a></td>
+</tr>
+<tr id="m-0">
+<td><span class="key def">0</span></td>
+<td data-label="名称">退出</td>
+<td data-label="作用">关闭脚本</td>
+<td class="blank" data-label="详细说明"></td>
+</tr>
+</tbody>
+</table></div></section><section class="part" id="102-安装与部署"><h3>10.2 安装与部署</h3><div class="table"><table class="cols4 menu tail">
+<thead>
+<tr>
+<th>编号</th>
+<th>名称</th>
+<th>作用</th>
+<th>详细说明</th>
+</tr>
+</thead>
+<tbody>
+<tr id="m-1-1">
+<td><span class="key def">1 &rarr; 1</span></td>
+<td data-label="名称">自动安装 Windows 11 虚拟机</td>
+<td data-label="作用">创建虚拟机，安装 Windows，绑定登录账户</td>
+<td data-label="详细说明"><a href="#4-%E5%AE%89%E8%A3%85%E5%88%B0%E8%99%9A%E6%8B%9F%E6%9C%BA">第 4 章</a></td>
+</tr>
+<tr id="m-1-2">
+<td><span class="key def">1 &rarr; 2</span></td>
+<td data-label="名称">在虚拟机部署 Claude</td>
+<td data-label="作用">安装 Claude，设置 Z 盘共享和代理</td>
+<td data-label="详细说明"><a href="#4-%E5%AE%89%E8%A3%85%E5%88%B0%E8%99%9A%E6%8B%9F%E6%9C%BA">第 4 章</a></td>
+</tr>
+<tr id="m-1-3">
+<td><span class="key def">1 &rarr; 3</span></td>
+<td data-label="名称">在本机安装 Claude</td>
+<td data-label="作用">创建工作区，把 Claude 安装到 C 盘</td>
+<td data-label="详细说明"><a href="#3-%E5%AE%89%E8%A3%85%E5%88%B0%E6%9C%AC%E6%9C%BA">第 3 章</a></td>
+</tr>
+<tr id="m-1-4">
+<td><span class="key def">1 &rarr; 4</span></td>
+<td data-label="名称">程序更新</td>
+<td data-label="作用">检查并更新本机和虚拟机里的 Claude</td>
+<td data-label="详细说明"><a href="#71-%E6%9B%B4%E6%96%B0-claude-desktop">7.1</a></td>
+</tr>
+<tr id="m-1-5">
+<td><span class="key def">1 &rarr; 5</span></td>
+<td data-label="名称">重新注册虚拟机</td>
+<td data-label="作用">重装主机系统后，恢复原来的虚拟机</td>
+<td data-label="详细说明"><a href="#8-%E9%87%8D%E8%A3%85%E4%B8%BB%E6%9C%BA%E7%B3%BB%E7%BB%9F%E5%90%8E%E6%81%A2%E5%A4%8D%E8%99%9A%E6%8B%9F%E6%9C%BA">第 8 章</a></td>
+</tr>
+</tbody>
+</table></div></section><section class="part" id="103-虚拟机管理"><h3>10.3 虚拟机管理</h3><p>平时常用的是 <a class="key" href="#m-5-7" title="虚拟机管理 &rarr; 启动并连接桌面">5 &rarr; 7</a>（连接）、<a class="key" href="#m-5-9" title="虚拟机管理 &rarr; 正常关机">5 &rarr; 9</a>（关机）、<a class="key" href="#m-5-10" title="虚拟机管理 &rarr; 检查点与备份">5 &rarr; 10</a>（备份）、<a class="key" href="#m-5-6" title="虚拟机管理 &rarr; 配置共享与快捷方式">5 &rarr; 6</a>（共享）和 <a class="key" href="#m-5-13" title="虚拟机管理 &rarr; 修复剪贴板同步">5 &rarr; 13</a>（剪贴板）。</p><div class="table"><table class="cols4 menu">
+<thead>
+<tr>
+<th>编号</th>
+<th>名称</th>
+<th>作用</th>
+<th>使用前提</th>
+</tr>
+</thead>
+<tbody>
+<tr id="m-5-1">
+<td><span class="key def">5 &rarr; 1</span></td>
+<td data-label="名称">检查主机配置</td>
+<td data-label="作用">显示处理器、内存、Hyper-V 和 D 盘空间，判断是否符合要求</td>
+<td class="blank" data-label="使用前提"></td>
+</tr>
+<tr id="m-5-2">
+<td><span class="key def">5 &rarr; 2</span></td>
+<td data-label="名称">启用 Hyper-V</td>
+<td data-label="作用">开启 Hyper-V 功能。已开启时检查是否就绪</td>
+<td data-label="使用前提">开启后要重启主机</td>
+</tr>
+<tr id="m-5-3">
+<td><span class="key def">5 &rarr; 3</span></td>
+<td data-label="名称">创建虚拟机</td>
+<td data-label="作用">只创建虚拟机，不安装 Windows</td>
+<td data-label="使用前提">准备好 ISO，D 盘有 80 GB 可用</td>
+</tr>
+<tr id="m-5-4">
+<td><span class="key def">5 &rarr; 4</span></td>
+<td data-label="名称">开启嵌套虚拟化</td>
+<td data-label="作用">让虚拟机里也能使用 Cowork。部署时会自动开启</td>
+<td data-label="使用前提">虚拟机已关机</td>
+</tr>
+<tr id="m-5-5">
+<td><span class="key def">5 &rarr; 5</span></td>
+<td data-label="名称">增强会话设置</td>
+<td data-label="作用">启用主机的增强会话功能</td>
+<td class="blank" data-label="使用前提"></td>
+</tr>
+<tr id="m-5-6">
+<td><span class="key def">5 &rarr; 6</span></td>
+<td data-label="名称">配置共享与快捷方式</td>
+<td data-label="作用">重新设置 Z 盘、专用网络和虚拟机桌面图标</td>
+<td data-label="使用前提">虚拟机已进入桌面，需输入确认码</td>
+</tr>
+<tr id="m-5-7">
+<td><span class="key def">5 &rarr; 7</span></td>
+<td data-label="名称">启动并连接桌面</td>
+<td data-label="作用">打开完整桌面，自动登录，恢复 Z 盘和代理</td>
+<td class="blank" data-label="使用前提"></td>
+</tr>
+<tr id="m-5-8">
+<td><span class="key def">5 &rarr; 8</span></td>
+<td data-label="名称">断开连接</td>
+<td data-label="作用">关闭连接窗口，虚拟机继续运行</td>
+<td class="blank" data-label="使用前提"></td>
+</tr>
+<tr id="m-5-9">
+<td><span class="key def">5 &rarr; 9</span></td>
+<td data-label="名称">正常关机</td>
+<td data-label="作用">关闭虚拟机</td>
+<td data-label="使用前提">先保存虚拟机里的工作</td>
+</tr>
+<tr id="m-5-10">
+<td><span class="key def">5 &rarr; 10</span></td>
+<td data-label="名称">检查点与备份</td>
+<td data-label="作用">创建检查点，或完整导出。见 <a href="#65-%E5%A4%87%E4%BB%BD%E8%99%9A%E6%8B%9F%E6%9C%BA">6.5</a></td>
+<td data-label="使用前提">虚拟机已关机</td>
+</tr>
+<tr id="m-5-11">
+<td><span class="key def">5 &rarr; 11</span></td>
+<td data-label="名称">资源与磁盘位置</td>
+<td data-label="作用">显示内存、处理器、磁盘文件和检查点数量</td>
+<td class="blank" data-label="使用前提"></td>
+</tr>
+<tr id="m-5-12">
+<td><span class="key def">5 &rarr; 12</span></td>
+<td data-label="名称">验收共享与 Cowork</td>
+<td data-label="作用">让虚拟机里的 Claude 在 Z 盘完成一个测试任务</td>
+<td data-label="使用前提">虚拟机已进入桌面，可能计费</td>
+</tr>
+<tr id="m-5-13">
+<td><span class="key def">5 &rarr; 13</span></td>
+<td data-label="名称">修复剪贴板同步</td>
+<td data-label="作用">恢复主机和虚拟机之间的复制粘贴</td>
+<td data-label="使用前提">虚拟机正在运行</td>
+</tr>
+<tr id="m-5-14">
+<td><span class="key def">5 &rarr; 14</span></td>
+<td data-label="名称">删除虚拟机</td>
+<td data-label="作用">永久删除虚拟机、专用共享和网络，保留工作区</td>
+<td data-label="使用前提">虚拟机已关机，需输入确认码</td>
+</tr>
+<tr id="m-5-15">
+<td><span class="key def">5 &rarr; 15</span></td>
+<td data-label="名称">安装键鼠操作</td>
+<td data-label="作用">Windows 安装界面没有反应时，由主机代为按键</td>
+<td data-label="使用前提">虚拟机正在运行</td>
+</tr>
+<tr id="m-5-16">
+<td><span class="key def">5 &rarr; 16</span></td>
+<td data-label="名称">检查或更换 ISO</td>
+<td data-label="作用">检查安装镜像，或更换后重新从光盘启动</td>
+<td data-label="使用前提">只用于首次安装。更换前要关机</td>
+</tr>
+<tr id="m-5-17">
+<td><span class="key def">5 &rarr; 17</span></td>
+<td data-label="名称">自动安装 Windows 11</td>
+<td data-label="作用">与 <a class="key" href="#m-1-1" title="安装与部署 &rarr; 自动安装 Windows 11 虚拟机">1 &rarr; 1</a> 相同</td>
+<td class="blank" data-label="使用前提"></td>
+</tr>
+<tr id="m-5-18">
+<td><span class="key def">5 &rarr; 18</span></td>
+<td data-label="名称">查看登录与共享账户</td>
+<td data-label="作用">显示虚拟机的登录账户和共享账户。你自己设置的密码不会显示</td>
+<td data-label="使用前提">使用当初部署虚拟机的 Windows 账户</td>
+</tr>
+<tr id="m-5-19">
+<td><span class="key def">5 &rarr; 19</span></td>
+<td data-label="名称">绑定与自动登录</td>
+<td data-label="作用">修复自动登录，或更新保存的虚拟机密码</td>
+<td class="blank" data-label="使用前提"></td>
+</tr>
+<tr id="m-5-20">
+<td><span class="key def">5 &rarr; 20</span></td>
+<td data-label="名称">部署 Claude</td>
+<td data-label="作用">手动安装 Windows 时的创建和部署流程。见<a href="#%E5%8F%A6%E4%B8%80%E7%A7%8D%E5%81%9A%E6%B3%95%E6%89%8B%E5%8A%A8%E5%AE%89%E8%A3%85-windows">第 4 章末尾</a></td>
+<td class="blank" data-label="使用前提"></td>
+</tr>
+<tr id="m-5-21">
+<td><span class="key def">5 &rarr; 21</span></td>
+<td data-label="名称">连接增强会话</td>
+<td data-label="作用">与 <a class="key" href="#m-5-7" title="虚拟机管理 &rarr; 启动并连接桌面">5 &rarr; 7</a> 相同</td>
+<td class="blank" data-label="使用前提"></td>
+</tr>
+<tr id="m-5-22">
+<td><span class="key def">5 &rarr; 22</span></td>
+<td data-label="名称">来宾使用主机代理</td>
+<td data-label="作用">启用、恢复或检测虚拟机的代理。见 <a href="#66-%E8%AE%A9%E8%99%9A%E6%8B%9F%E6%9C%BA%E4%BD%BF%E7%94%A8%E4%B8%BB%E6%9C%BA%E7%9A%84%E4%BB%A3%E7%90%86">6.6</a></td>
+<td data-label="使用前提">虚拟机已进入桌面</td>
+</tr>
+<tr id="m-5-23">
+<td><span class="key def">5 &rarr; 23</span></td>
+<td data-label="名称">修复键鼠与连接</td>
+<td data-label="作用">重置键盘鼠标并重新连接，也可以恢复已暂停的虚拟机</td>
+<td class="blank" data-label="使用前提"></td>
+</tr>
+</tbody>
+</table></div></section><section class="part" id="104-创建桌面快捷方式"><h3>10.4 创建桌面快捷方式</h3><div class="table"><table class="cols3 menu">
+<thead>
+<tr>
+<th>编号</th>
+<th>名称</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr id="m-10-1">
+<td><span class="key def">10 &rarr; 1</span></td>
+<td data-label="名称">单窗口，使用本机输入法</td>
+<td data-label="作用">创建快捷方式，只显示 Claude 窗口，用主机的输入法</td>
+</tr>
+<tr id="m-10-2">
+<td><span class="key def">10 &rarr; 2</span></td>
+<td data-label="名称">单窗口，使用虚拟机输入法</td>
+<td data-label="作用">创建快捷方式，只显示 Claude 窗口，用虚拟机里的输入法</td>
+</tr>
+<tr id="m-10-3">
+<td><span class="key def">10 &rarr; 3</span></td>
+<td data-label="名称">完整桌面（增强会话）</td>
+<td data-label="作用">创建快捷方式，并立即连接完整桌面、打开 Claude</td>
+</tr>
+<tr id="m-10-4">
+<td><span class="key def">10 &rarr; 4</span></td>
+<td data-label="名称">检查连接与输入法</td>
+<td data-label="作用">显示单窗口、启动器和清风的状态，也可以结束虚拟机里的 Claude</td>
+</tr>
+<tr id="m-10-5">
+<td><span class="key def">10 &rarr; 5</span></td>
+<td data-label="名称">撤销单窗口发布</td>
+<td data-label="作用">移除虚拟机里的单窗口设置。不再使用单窗口时，请同时删除旧的快捷方式，或用 <a class="key" href="#m-10-3" title="创建桌面快捷方式 &rarr; 完整桌面（增强会话）">10 &rarr; 3</a> 改为完整桌面。再次双击旧快捷方式会重新发布</td>
+</tr>
+</tbody>
+</table></div></section><section class="part" id="105-虚拟机里的图标和菜单"><h3>10.5 虚拟机里的图标和菜单</h3><p>部署后，虚拟机桌面上有三个图标：</p><div class="table"><table class="cols2 short">
+<thead>
+<tr>
+<th>图标</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Claude 工作环境</td>
+<td data-label="作用">连接 Z 盘并打开 Claude</td>
+</tr>
+<tr>
+<td>Claude 管理菜单</td>
+<td data-label="作用">打开虚拟机里的菜单</td>
+</tr>
+<tr>
+<td>Claude 安装或升级</td>
+<td data-label="作用">单独安装或升级虚拟机里的 Claude</td>
+</tr>
+</tbody>
+</table></div><p>虚拟机里的菜单编号与主机不同，只管理虚拟机自己：</p><div class="table"><table class="cols2 short">
+<thead>
+<tr>
+<th>输入</th>
+<th>名称</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td data-label="名称">安装或升级 Claude</td>
+</tr>
+<tr>
+<td>2</td>
+<td data-label="名称">设置中转</td>
+</tr>
+<tr>
+<td>3</td>
+<td data-label="名称">测试中转</td>
+</tr>
+<tr>
+<td>4</td>
+<td data-label="名称">启用与检查 Cowork</td>
+</tr>
+<tr>
+<td>5</td>
+<td data-label="名称">打开项目目录（<code>Z:\<wbr>Projects</code>）</td>
+</tr>
+<tr>
+<td>6</td>
+<td data-label="名称">创建桌面快捷方式</td>
+</tr>
+<tr>
+<td>7</td>
+<td data-label="名称">查看状态</td>
+</tr>
+<tr>
+<td>8</td>
+<td data-label="名称">卸载与清理</td>
+</tr>
+<tr>
+<td>9</td>
+<td data-label="名称">打开日志目录</td>
+</tr>
+<tr>
+<td>10</td>
+<td data-label="名称">更新测试密钥</td>
+</tr>
+</tbody>
+</table></div></section></section><section class="chapter" id="11-故障排查"><h2><span class="num">11</span><span>故障排查</span></h2><section class="part" id="111-先做这三步"><h3>11.1 先做这三步</h3><ol>
+<li>看窗口里的黄色和红色文字，通常已经写明原因和下一步。</li>
+<li>本机的问题，选 <a class="key" href="#m-7" title="查看状态">7</a> 查看状态。虚拟机的问题，选 <a class="key" href="#m-5-7" title="虚拟机管理 &rarr; 启动并连接桌面">5 &rarr; 7</a> 重新连接一次，脚本会自动恢复 Z 盘和代理。</li>
+<li>仍未解决时，在下面按现象或提示文字查找。</li>
+</ol></section><section class="part" id="112-按现象查找"><h3>11.2 按现象查找</h3><h4>启动和安装</h4><div class="table"><table class="cols2">
+<thead>
+<tr>
+<th>现象</th>
+<th>处理办法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>提示&ldquo;在此系统上禁止运行脚本&rdquo;</td>
+<td data-label="处理办法">双击 <code class="nw">ClaudeSetup.cmd</code>，不要直接运行 <code class="nw">.ps1</code>。仍然不行时，可能是公司的组策略禁止，请联系管理员</td>
+</tr>
+<tr>
+<td>点&ldquo;是&rdquo;以后提示&ldquo;当前身份是&hellip;&hellip;，但正在使用桌面的是&hellip;&hellip;&rdquo;</td>
+<td data-label="处理办法">授权时输入了另一个管理员账户的密码。请把平时使用的账户设为管理员，再重新运行</td>
+</tr>
+<tr>
+<td>Windows 安装界面的键盘鼠标没有反应</td>
+<td data-label="处理办法">选 <span class="nb"><a class="key" href="#m-5-15" title="虚拟机管理 &rarr; 安装键鼠操作">5 &rarr; 15</a>，</span>先输入 1 测试。画面有变化后，再按屏幕上的编号操作</td>
+</tr>
+</tbody>
+</table></div><h4>连接虚拟机</h4><div class="table"><table class="cols2">
+<thead>
+<tr>
+<th>现象</th>
+<th>处理办法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>双击快捷方式时请求管理员权限</td>
+<td data-label="处理办法">属于正常情况，点&ldquo;是&rdquo;即可。单窗口只在虚拟机没有开机或脚本刚升级后请求，完整桌面每次都会请求</td>
+</tr>
+<tr>
+<td>出现&ldquo;未知远程连接&rdquo;警告</td>
+<td data-label="处理办法">核对地址是 <code class="nw">192.168.247.2</code>，然后继续</td>
+</tr>
+<tr>
+<td>改了虚拟机密码后连不上</td>
+<td data-label="处理办法">选 <span class="nb"><a class="key" href="#m-5-19" title="虚拟机管理 &rarr; 绑定与自动登录">5 &rarr; 19</a>，</span>再选&ldquo;2 更新已保存密码&rdquo;</td>
+</tr>
+<tr>
+<td>不记得虚拟机的登录账户</td>
+<td data-label="处理办法">选 <a class="key" href="#m-5-18" title="虚拟机管理 &rarr; 查看登录与共享账户">5 &rarr; 18</a> 查看</td>
+</tr>
+<tr>
+<td>完整桌面的键盘鼠标没有反应</td>
+<td data-label="处理办法">选 <span class="nb"><a class="key" href="#m-5-23" title="虚拟机管理 &rarr; 修复键鼠与连接">5 &rarr; 23</a>，</span>再选&ldquo;2 重置并重连&rdquo;</td>
+</tr>
+<tr>
+<td>单窗口一直没有出现</td>
+<td data-label="处理办法">选 <a class="key" href="#m-10-4" title="创建桌面快捷方式 &rarr; 检查连接与输入法">10 &rarr; 4</a> 查看结果。提示启动器不一致时，重新选一次 <a class="key" href="#m-10-1" title="创建桌面快捷方式 &rarr; 单窗口，使用本机输入法">10 &rarr; 1</a> 或 <a class="key" href="#m-10-2" title="创建桌面快捷方式 &rarr; 单窗口，使用虚拟机输入法">10 &rarr; 2</a></td>
+</tr>
+<tr>
+<td>清风没有候选框</td>
+<td data-label="处理办法">重新双击快捷方式。仍然没有时，选 <span class="nb"><a class="key" href="#m-10-4" title="创建桌面快捷方式 &rarr; 检查连接与输入法">10 &rarr; 4</a>，</span>再选&ldquo;2 结束其他会话的清风&rdquo;，然后再次双击快捷方式</td>
+</tr>
+<tr>
+<td>复制粘贴不同步</td>
+<td data-label="处理办法">选 <a class="key" href="#m-5-13" title="虚拟机管理 &rarr; 修复剪贴板同步">5 &rarr; 13</a></td>
+</tr>
+</tbody>
+</table></div><h4>共享和网络</h4><div class="table"><table class="cols2 short">
+<thead>
+<tr>
+<th>现象</th>
+<th>处理办法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>虚拟机里没有 Z 盘</td>
+<td data-label="处理办法">选 <a class="key" href="#m-5-7" title="虚拟机管理 &rarr; 启动并连接桌面">5 &rarr; 7</a> 重新连接。仍然没有时，选 <a class="key" href="#m-5-6" title="虚拟机管理 &rarr; 配置共享与快捷方式">5 &rarr; 6</a> 重新设置共享</td>
+</tr>
+<tr>
+<td>虚拟机不能上网</td>
+<td data-label="处理办法">确认主机的代理软件正在运行，再选 <span class="nb"><a class="key" href="#m-5-22-1" title="虚拟机管理 &rarr; 来宾使用主机代理 &rarr; 检测并启用">5 &rarr; 22 &rarr; 1</a>。</span>不需要代理时，选 <a class="key" href="#m-5-22-2" title="虚拟机管理 &rarr; 来宾使用主机代理 &rarr; 恢复来宾原设置并撤销转发">5 &rarr; 22 &rarr; 2</a></td>
+</tr>
+</tbody>
+</table></div><h4>中转和 Cowork</h4><div class="table"><table class="cols2">
+<thead>
+<tr>
+<th>现象</th>
+<th>处理办法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>新模型没有出现</td>
+<td data-label="处理办法">选 <span class="nb"><a class="key" href="#m-2" title="设置中转">2</a>，</span>选择操作对象，再选&ldquo;1 正式设置&rdquo;</td>
+</tr>
+<tr>
+<td>测试在 T01 或 T02 失败</td>
+<td data-label="处理办法">检查中转地址、密钥和鉴权方式，再确认网络正常</td>
+</tr>
+<tr>
+<td>更换密钥后，测试本机仍用旧密钥</td>
+<td data-label="处理办法">选 <a class="key" href="#m-12" title="更新测试密钥">12</a> 输入新密钥</td>
+</tr>
+<tr>
+<td>Cowork 检查一直在等待</td>
+<td data-label="处理办法">切换到对应的桌面，查看 Claude 里是否有等待确认的权限，或任务还没有发送</td>
+</tr>
+</tbody>
+</table></div><h4>更新和恢复</h4><div class="table"><table class="cols2">
+<thead>
+<tr>
+<th>现象</th>
+<th>处理办法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>下载时服务器返回 HTTP 403</td>
+<td data-label="处理办法">按提示输入 1，用浏览器下载，再把文件放进脚本所在文件夹</td>
+</tr>
+<tr>
+<td>提示新版本已公布，但离线包还没有上线</td>
+<td data-label="处理办法">过一段时间再选 <a class="key" href="#m-1-4" title="安装与部署 &rarr; 程序更新">1 &rarr; 4</a></td>
+</tr>
+<tr>
+<td><a class="key" href="#m-1-5" title="安装与部署 &rarr; 重新注册虚拟机">1 &rarr; 5</a> 提示没有找到虚拟机配置文件</td>
+<td data-label="处理办法">虚拟机无法直接恢复。请保留 <code class="nw">Windows11.vhdx</code>，里面的资料仍可能取出</td>
+</tr>
+</tbody>
+</table></div></section><section class="part" id="113-按提示文字查找"><h3>11.3 按提示文字查找</h3><div class="table"><table class="cols2">
+<thead>
+<tr>
+<th>屏幕上的提示</th>
+<th>处理办法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>找不到唯一受管虚拟机。</td>
+<td data-label="处理办法">重装过主机系统时选 <span class="nb"><a class="key" href="#m-1-5" title="安装与部署 &rarr; 重新注册虚拟机">1 &rarr; 5</a>。</span>首次安装请从<a href="#4-%E5%AE%89%E8%A3%85%E5%88%B0%E8%99%9A%E6%8B%9F%E6%9C%BA">第 4 章</a>开始</td>
+</tr>
+<tr>
+<td>请先用 5&nbsp;&rarr;&nbsp;7 启动虚拟机，等待登录桌面。</td>
+<td data-label="处理办法">选 <span class="nb"><a class="key" href="#m-5-7" title="虚拟机管理 &rarr; 启动并连接桌面">5 &rarr; 7</a>，</span>看到桌面后再重试</td>
+</tr>
+<tr>
+<td>来宾主脚本与主机版本不一致</td>
+<td data-label="处理办法">选 <a class="key" href="#m-5-6" title="虚拟机管理 &rarr; 配置共享与快捷方式">5 &rarr; 6</a> 更新虚拟机里的脚本</td>
+</tr>
+<tr>
+<td>虚拟机存在检查点，无法核实绑定的系统盘，已停止直连。</td>
+<td data-label="处理办法">在 Hyper-V 管理器中删除检查点，再双击快捷方式</td>
+</tr>
+<tr>
+<td>专用网络归属或地址不符。</td>
+<td data-label="处理办法">选 <a class="key" href="#m-5-6" title="虚拟机管理 &rarr; 配置共享与快捷方式">5 &rarr; 6</a> 重新设置专用网络</td>
+</tr>
+<tr>
+<td>代理未能自动启用。</td>
+<td data-label="处理办法">不影响其他功能。需要代理时，确认主机代理正在运行，再选 <a class="key" href="#m-5-22-1" title="虚拟机管理 &rarr; 来宾使用主机代理 &rarr; 检测并启用">5 &rarr; 22 &rarr; 1</a></td>
+</tr>
+<tr>
+<td>里没有找到 .msix 离线安装包。</td>
+<td data-label="处理办法">把下载完成的 <code class="nw">.msix</code> 文件放进脚本所在文件夹</td>
+</tr>
+<tr>
+<td>需先将 19.9903.0 或更新版本安装在 C 盘。</td>
+<td data-label="处理办法">选 <a class="key" href="#m-1-4" title="安装与部署 &rarr; 程序更新">1 &rarr; 4</a> 更新，或选 <a class="key" href="#m-1-3" title="安装与部署 &rarr; 在本机安装 Claude">1 &rarr; 3</a> 重新安装</td>
+</tr>
+<tr>
+<td>需要本机固定 NTFS 分区 D。</td>
+<td data-label="处理办法">检查 D 盘是否存在，是否为电脑自带磁盘，格式是否为 NTFS</td>
+</tr>
+<tr>
+<td>不支持的路径</td>
+<td data-label="处理办法">把脚本文件夹放在 C 盘或 D 盘</td>
+</tr>
+<tr>
+<td>请先核对配套原件</td>
+<td data-label="处理办法">换回原版的 <code class="nw">test_gateway.py</code> 或 <code class="nw">setup-claude-desktop.ps1</code>，或把它移出脚本文件夹</td>
+</tr>
+<tr>
+<td>同名快捷方式不属于当前脚本，已保留原文件。</td>
+<td data-label="处理办法">脚本换过位置。删除桌面上旧的快捷方式，再用主菜单 <a class="key" href="#m-10" title="创建桌面快捷方式">10</a> 创建</td>
+</tr>
+<tr>
+<td>本次测试有失败或未完成项</td>
+<td data-label="处理办法">查看上方标为 FAIL 的项目</td>
+</tr>
+<tr>
+<td>原版设置脚本未成功完成</td>
+<td data-label="处理办法">查看上方标为 [停止] 或 [错误] 的内容，处理后重新运行</td>
+</tr>
+</tbody>
+</table></div></section><section class="part" id="114-查看日志"><h3>11.4 查看日志</h3><ol>
+<li>选 <a class="key" href="#m-11" title="打开日志目录">11</a> 打开日志目录。</li>
+<li>按时间排序，打开最近的一个文件，文件名以 <code class="nw">Menu-</code> 开头。</li>
+<li>发给别人之前，检查里面有没有账户名、中转地址等个人信息。</li>
+</ol><p>从主机菜单对虚拟机运行的设置和测试，不会写入主机日志。需要保留时，请截图。</p></section></section><section class="chapter" id="12-安全与隐私"><h2><span class="num">12</span><span>安全与隐私</span></h2><ul>
+<li><strong>不要外传脚本</strong>。<code class="nw">ClaudeSetup.ps1</code> 内含虚拟机的预设密码。</li>
+<li><strong>保管好主机和备份</strong>。虚拟机开机后会自动登录管理员桌面，能打开虚拟机窗口的人就能使用它。</li>
+<li><strong>留意工作区里的文件</strong>。虚拟机可以读取、修改和删除工作区里的全部文件。不要放入无关的敏感资料，重要文件请另外备份。</li>
+<li><strong>保持主机的 Windows 防火墙开启</strong>。关闭后，脚本为共享和代理设置的访问限制不再生效。</li>
+<li><strong>只从官方地址下载安装包</strong>。安装和更新前，脚本会核对 Anthropic 的数字签名。</li>
+<li><strong>了解正式设置带来的变化</strong>。它会允许 Cowork 访问所有外部网站，也可能开启自动批准，详见 <a href="#52-%E5%86%99%E5%85%A5%E6%8E%A8%E8%8D%90%E8%AE%BE%E7%BD%AE">5.2 节</a>。</li>
+</ul><p>ClaudeSetup 不是 Anthropic 或 Microsoft 的官方产品。使用 Windows、Claude 和中转服务时，请分别遵守各自的许可与条款。</p></section><section class="chapter" id="13-文件位置"><h2><span class="num">13</span><span>文件位置</span></h2><h4>主机</h4><div class="table"><table class="cols2">
+<thead>
+<tr>
+<th>内容</th>
+<th>位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>工作区</td>
+<td data-label="位置"><code>D:\<wbr>Claude\<wbr>Workspace</code>，里面有 <code class="nw">Input</code>、<code class="nw">Output</code>、<code class="nw">Projects</code> 和 <code class="nw">Temp</code></td>
+</tr>
+<tr>
+<td>虚拟机</td>
+<td data-label="位置"><code>D:\<wbr>Claude\<wbr>HyperV\<wbr>ClaudeDesk</code></td>
+</tr>
+<tr>
+<td>虚拟机系统盘</td>
+<td data-label="位置"><code>D:\<wbr>Claude\<wbr>HyperV\<wbr>ClaudeDesk\<wbr>Disks\<wbr>Windows11.vhdx</code></td>
+</tr>
+<tr>
+<td>备份和导出</td>
+<td data-label="位置"><code>D:\<wbr>Claude\<wbr>Backups</code></td>
+</tr>
+<tr>
+<td>Claude 自己的项目文件</td>
+<td data-label="位置"><code>D:\<wbr>Claude\<wbr>NativeStorage</code>，在 Claude 中选择后才会使用</td>
+</tr>
+<tr>
+<td>日志和测试报告</td>
+<td data-label="位置">脚本所在文件夹的 <code class="nw">logs</code></td>
+</tr>
+</tbody>
+</table></div><h4>虚拟机</h4><div class="table"><table class="cols2 short">
+<thead>
+<tr>
+<th>内容</th>
+<th>位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>共享的工作区</td>
+<td data-label="位置"><code>Z:\<wbr></code></td>
+</tr>
+<tr>
+<td>脚本副本</td>
+<td data-label="位置"><code>C:\<wbr>ProgramData\<wbr>ClaudeSetup5</code></td>
+</tr>
+<tr>
+<td>日志和测试报告</td>
+<td data-label="位置"><code>C:\<wbr>ProgramData\<wbr>ClaudeSetup5\<wbr>logs</code></td>
+</tr>
+</tbody>
+</table></div><div class="note warn">
+<p><strong>注意</strong> 不要移动 <code>D:\<wbr>Claude\<wbr>HyperV\<wbr>ClaudeDesk</code>，也不要移动脚本或改名。脚本必须移动时，先删除桌面上的&ldquo;Claude Desktop（虚拟机）&rdquo;快捷方式，移动后再用主菜单 <a class="key" href="#m-10" title="创建桌面快捷方式">10</a> 重新创建。</p>
+</div></section><section class="chapter" id="14-附录"><h2><span class="num">14</span><span>附录</span></h2><section class="part" id="141-命令行用法"><h3>14.1 命令行用法</h3><p>平时用菜单就够了。需要直接运行某一项时，以管理员身份打开 Windows PowerShell，进入脚本所在文件夹，再运行：</p><div class="cmd"><pre><code class="language-powershell">.\ClaudeSetup.cmd -Action Status</code></pre><button class="copy" type="button">复制</button></div><div class="table"><table class="cols2">
+<thead>
+<tr>
+<th><code class="nw">-Action</code> 的值</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="nw">Menu</code></td>
+<td data-label="作用">打开主菜单，不写参数时就是它</td>
+</tr>
+<tr>
+<td><code class="nw">Status</code></td>
+<td data-label="作用">查看状态</td>
+</tr>
+<tr>
+<td><code class="nw">Install</code></td>
+<td data-label="作用">在本机安装 Claude</td>
+</tr>
+<tr>
+<td><code class="nw">CheckGatewayConfig</code></td>
+<td data-label="作用">诊断本机的中转配置，不需要管理员权限</td>
+</tr>
+<tr>
+<td><code class="nw">SetupGateway</code></td>
+<td data-label="作用">设置本机的中转</td>
+</tr>
+<tr>
+<td><code class="nw">TestGateway</code></td>
+<td data-label="作用">测试本机的中转，默认只测 5 项基础项目</td>
+</tr>
+<tr>
+<td><code class="nw">EnableCowork</code></td>
+<td data-label="作用">检查本机的 Cowork</td>
+</tr>
+<tr>
+<td><code class="nw">NativeSettings</code></td>
+<td data-label="作用">设置本机工作区与磁盘</td>
+</tr>
+<tr>
+<td><code class="nw">HyperV</code></td>
+<td data-label="作用">打开虚拟机管理菜单</td>
+</tr>
+<tr>
+<td><code class="nw">AutoWin11</code></td>
+<td data-label="作用">自动安装 Windows 11。必须同时使用 <code class="nw">-IsoPath</code> 和 <code class="nw">-AcceptWindowsLicense</code></td>
+</tr>
+<tr>
+<td><code class="nw">DeployA</code></td>
+<td data-label="作用">与菜单 <a class="key" href="#m-5-20" title="虚拟机管理 &rarr; 部署 Claude">5 &rarr; 20</a> 相同</td>
+</tr>
+<tr>
+<td><code class="nw">Win11Credential</code></td>
+<td data-label="作用">查看虚拟机的登录账户</td>
+</tr>
+<tr>
+<td><code class="nw">Shortcut</code></td>
+<td data-label="作用">创建完整桌面的快捷方式</td>
+</tr>
+<tr>
+<td><code class="nw">Uninstall</code></td>
+<td data-label="作用">打开卸载菜单</td>
+</tr>
+</tbody>
+</table></div><p>其他参数：</p><div class="table"><table class="cols2">
+<thead>
+<tr>
+<th>参数</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="nw">-MsixPath</code></td>
+<td data-label="作用">指定 Claude 安装包的位置</td>
+</tr>
+<tr>
+<td><code class="nw">-IsoPath</code></td>
+<td data-label="作用">指定 Windows 11 ISO 的位置</td>
+</tr>
+<tr>
+<td><code class="nw">-WindowsEdition</code></td>
+<td data-label="作用">ISO 含多个版本时，指定 <code class="nw">Professional</code>、<code class="nw">Enterprise</code> 或 <code class="nw">Education</code></td>
+</tr>
+<tr>
+<td><code class="nw">-WindowsImageIndex</code></td>
+<td data-label="作用">按映像编号指定要安装的版本</td>
+</tr>
+<tr>
+<td><code class="nw">-AcceptWindowsLicense</code></td>
+<td data-label="作用">确认已有 Windows 许可并接受条款</td>
+</tr>
+<tr>
+<td><code class="nw">-Profile</code></td>
+<td data-label="作用">选择 Claude 的数据模式：<code class="nw">Claude-3p</code>（默认，使用中转）或 <code class="nw">Claude</code></td>
+</tr>
+<tr>
+<td><code class="nw">-ConfigDir</code></td>
+<td data-label="作用">有多个配置目录时，指定要使用的 <code class="nw">configLibrary</code> 文件夹</td>
+</tr>
+</tbody>
+</table></div><p>退出码 0 表示成功，1 表示失败，3010 表示需要重启 Windows。</p></section><section class="part" id="142-中转的附加选项"><h3>14.2 中转的附加选项</h3><p>附加选项写成 <code class="nw">"-ExtraArgs:选项"</code> 的形式，并给整段加上引号。它们只作用于本机。例如，只预览中转设置：</p><div class="cmd"><pre><code class="language-powershell">.\ClaudeSetup.cmd -Action SetupGateway "-ExtraArgs:-DryRun"</code></pre><button class="copy" type="button">复制</button></div><p>指定默认模型：</p><div class="cmd"><pre><code class="language-powershell">.\ClaudeSetup.cmd -Action SetupGateway "-ExtraArgs:-DefaultModel 模型名称"</code></pre><button class="copy" type="button">复制</button></div><p>运行 19 项标准测试：</p><div class="cmd"><pre><code class="language-powershell">.\ClaudeSetup.cmd -Action TestGateway "-ExtraArgs:--full"</code></pre><button class="copy" type="button">复制</button></div><p>中转设置常用的附加选项：</p><div class="table"><table class="cols2">
+<thead>
+<tr>
+<th>选项</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="nw">-DryRun</code></td>
+<td data-label="作用">只预览，不修改</td>
+</tr>
+<tr>
+<td><code class="nw">-DefaultModel</code></td>
+<td data-label="作用">指定默认模型</td>
+</tr>
+<tr>
+<td><code class="nw">-HaikuModel</code></td>
+<td data-label="作用">指定处理标题、摘要等小任务的模型</td>
+</tr>
+<tr>
+<td><code class="nw">-KeepAllModels</code></td>
+<td data-label="作用">保留全部可用模型，不去掉重复的别名</td>
+</tr>
+<tr>
+<td><code class="nw">-SkipModels</code></td>
+<td data-label="作用">不修改模型列表</td>
+</tr>
+<tr>
+<td><code class="nw">-ResetRestrictions</code></td>
+<td data-label="作用">清除会限制功能的旧设置</td>
+</tr>
+<tr>
+<td><code class="nw">-OnlyThirdParty</code></td>
+<td data-label="作用">只使用中转，隐藏 Claude.ai 登录选项</td>
+</tr>
+<tr>
+<td><code class="nw">-NoEnvGuard</code></td>
+<td data-label="作用">不添加禁止读取 <code class="nw">.env</code> 文件的规则</td>
+</tr>
+</tbody>
+</table></div></section><section class="part" id="143-版本记录"><h3>14.3 版本记录</h3><div class="table"><table class="cols2 short">
+<thead>
+<tr>
+<th>版本</th>
+<th>主要变化</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5.19.46</td>
+<td data-label="主要变化">重建虚拟机配置后，代理和单窗口设置会自动转到新的虚拟机</td>
+</tr>
+<tr>
+<td>5.19.45</td>
+<td data-label="主要变化">恢复虚拟机时，可以直接填写账户和密码完成绑定</td>
+</tr>
+<tr>
+<td>5.19.44</td>
+<td data-label="主要变化">旧系统的虚拟 TPM 证书丢失时，可以保留系统盘并重建配置</td>
+</tr>
+<tr>
+<td>5.19.43</td>
+<td data-label="主要变化">新增 <a class="key" href="#m-1-5" title="安装与部署 &rarr; 重新注册虚拟机">1 &rarr; 5</a> 重新注册虚拟机</td>
+</tr>
+<tr>
+<td>5.19.42</td>
+<td data-label="主要变化">新增 <a class="key" href="#m-1-4" title="安装与部署 &rarr; 程序更新">1 &rarr; 4</a> 程序更新</td>
+</tr>
+<tr>
+<td>5.19.41</td>
+<td data-label="主要变化">菜单 8 改为清理本机、清理虚拟机和全部删除，并补全清理内容</td>
+</tr>
+<tr>
+<td>5.19.39</td>
+<td data-label="主要变化">新增 <code class="nw">ClaudeSetup.cmd</code>，权限不足时会显示原因</td>
+</tr>
+<tr>
+<td>5.19.38</td>
+<td data-label="主要变化">选 <a class="key" href="#m-10-3" title="创建桌面快捷方式 &rarr; 完整桌面（增强会话）">10 &rarr; 3</a> 后立即连接并打开 Claude</td>
+</tr>
+<tr>
+<td>5.19.37</td>
+<td data-label="主要变化">单窗口关闭后可以再次打开，减少证书提示，隐藏语言栏</td>
+</tr>
+<tr>
+<td>5.19.35</td>
+<td data-label="主要变化">修复单窗口中清风候选框不显示的问题</td>
+</tr>
+</tbody>
+</table></div></section></section></main>
+</div>
+<footer>
+  <div class="wrap">
+    <p>ClaudeSetup 使用手册，适用脚本 5.19.46。按 Ctrl+P 可以打印或存为 PDF。</p>
+  </div>
+</footer>
+<script>
+(function () {
+  'use strict';
+  var $ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var main = document.getElementById('content');
+  var toc = document.getElementById('toc');
+  var opener = document.querySelector('.open-toc');
+
+  // ---------- 查找 ----------
+  // 每个小节和每行表格各算一条。编号优先跳到编号说明，其他文字按关键词查找。
+  var units = [];
+  function clean(t) { return t.replace(/\s+/g, ' ').trim(); }
+  $('.chapter', main).forEach(function (ch) {
+    var title = clean(ch.querySelector('h2').lastChild.textContent);
+    $('tbody tr', ch).forEach(function (tr) {
+      var cells = $('td', tr).map(function (td) { return clean(td.textContent); }).filter(Boolean);
+      var head = cells.shift();
+      var part = tr.closest('.step,.part');
+      if (tr.id && cells.length > 1) head += '  ' + cells.shift();
+      units.push({ el: tr, head: head, text: cells.join('；'), where: title, rank: tr.id ? 0 : 1, home: part || ch });
+    });
+    $('.step,.part', ch).concat(ch).forEach(function (sec) {
+      var h = sec.querySelector('h2,h3');
+      var own = clean(Array.prototype.filter.call(sec.children, function (n) {
+        return !/^(H2|H3|SECTION)$/.test(n.tagName) && !n.classList.contains('table');
+      }).map(function (n) { return n.textContent; }).join(' '));
+      units.push({ el: sec, head: clean(sec === ch ? title : h.textContent), text: own, where: sec === ch ? '' : title, rank: sec === ch ? 0 : 1, home: sec });
+    });
+  });
+
+  function menuPath(q) {
+    q = q.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).trim();
+    if (!/^\d{1,2}(?:\s*(?:→|->|>|-|—|–|\.|,|，|、|\/|\s)\s*\d{1,2})*$/.test(q)) return null;
+    var parts = q.match(/\d+/g).map(Number), hit = null;
+    while (parts.length && !(hit = document.getElementById('m-' + parts.join('-')))) parts.pop();
+    return hit;
+  }
+  function search(q) {
+    var words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    return units.map(function (u) {
+      var head = u.head.toLowerCase(), text = (u.head + ' ' + u.text).toLowerCase(), score = 0;
+      for (var i = 0; i < words.length; i++) {
+        if (text.indexOf(words[i]) < 0) return null;
+        score += head.indexOf(words[i]) >= 0 ? 10 : 1;
+      }
+      return { u: u, score: score - u.rank };
+    }).filter(Boolean).sort(function (a, b) { return b.score - a.score; }).slice(0, 10).map(function (r) { return r.u; });
+  }
+  function mark(node, text, words) {
+    var at = -1, len = 0, low = text.toLowerCase();
+    words.forEach(function (w) { var i = low.indexOf(w); if (i >= 0 && (at < 0 || i < at)) { at = i; len = w.length; } });
+    var from = at > 34 ? at - 24 : 0, cut = text.slice(from, from + 88);
+    if (from) node.append('…');
+    if (at < 0) { node.append(cut); }
+    else {
+      var m = document.createElement('mark');
+      m.textContent = text.slice(at, at + len);
+      node.append(text.slice(from, at), m, text.slice(at + len, from + 88));
+    }
+    if (from + 88 < text.length) node.append('…');
+  }
+  function go(el) {
+    if (toc.classList.contains('show')) toggleToc(false);
+    $('tr.flash').forEach(function (r) { r.classList.remove('flash'); });
+    if (!el.id) {                       // 普通表格行没有固定地址，定位后短暂标出
+      el.scrollIntoView({ block: 'center' });
+    } else if (location.hash === '#' + encodeURIComponent(el.id) || decodeURIComponent(location.hash.slice(1)) === el.id) {
+      el.scrollIntoView();
+    } else {
+      location.hash = el.id;
+    }
+    if (el.tagName === 'TR') { void el.offsetWidth; el.classList.add('flash'); }
+  }
+
+  $('.find').forEach(function (form, n) {
+    var input = form.querySelector('input'), box = form.querySelector('.hits'), found = [], at = -1;
+    box.id = 'hits-' + (n + 1);
+    box.setAttribute('role', 'listbox');
+    box.setAttribute('aria-label', '查找结果');
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-expanded', 'false');
+    input.setAttribute('aria-controls', box.id);
+    input.setAttribute('aria-autocomplete', 'list');
+    function close() { box.hidden = true; at = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }
+    function select(i) {
+      at = i;
+      $('a', box).forEach(function (a, k) {
+        a.setAttribute('aria-selected', String(k === i));
+        if (k === i) { input.setAttribute('aria-activedescendant', a.id); a.scrollIntoView({ block: 'nearest' }); }
+      });
+    }
+    function show() {
+      var q = input.value.trim();
+      if (!q) { close(); return; }
+      var hit = menuPath(q), words = q.toLowerCase().split(/\s+/);
+      found = hit ? units.filter(function (u) { return u.el === hit; }).concat(units.filter(function (u) { return u.el.id && u.el.id.indexOf(hit.id + '-') === 0; })) : search(q);
+      box.textContent = '';
+      if (!found.length) {
+        var none = document.createElement('p');
+        none.textContent = '没有找到“' + q + '”。换一个更短的词，或输入菜单编号。';
+        box.append(none);
+      }
+      found.forEach(function (u, i) {
+        var a = document.createElement('a'), b = document.createElement('b'), s = document.createElement('span');
+        a.id = box.id + '-' + i;
+        a.setAttribute('role', 'option');
+        a.setAttribute('aria-selected', 'false');
+        a.href = '#' + (u.el.id || u.home.id);
+        a.tabIndex = -1;
+        mark(b, u.head, hit ? [] : words);
+        mark(s, (u.where ? u.where + '：' : '') + u.text, hit ? [] : words);
+        a.append(b, s);
+        a.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        a.addEventListener('click', function (e) { e.preventDefault(); close(); input.blur(); go(u.el); });
+        box.append(a);
+      });
+      box.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+      if (found.length) select(0);
+    }
+    input.addEventListener('input', show);
+    input.addEventListener('focus', show);
+    input.addEventListener('blur', function () { setTimeout(close, 120); });
+    input.addEventListener('keydown', function (e) {
+      if (e.isComposing) return;
+      if (e.key === 'Escape') { close(); return; }
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      if (box.hidden) show();
+      if (found.length) { e.preventDefault(); select((at + (e.key === 'ArrowDown' ? 1 : found.length - 1)) % found.length); }
+    });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (box.hidden) show();
+      if (found.length && !box.hidden) { var u = found[Math.max(at, 0)]; close(); input.blur(); go(u.el); }
+    });
+  });
+  // 点击正文编号时，同样标出目标行
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#m-"]');
+    if (a && !a.closest('.hits')) { e.preventDefault(); go(document.getElementById(a.getAttribute('href').slice(1))); }
+  });
+
+  // ---------- 目录 ----------
+  function toggleToc(on) {
+    toc.classList.toggle('show', on);
+    opener.setAttribute('aria-expanded', String(on));
+    opener.textContent = on ? '关闭' : '目录';
+    document.body.style.overflow = on ? 'hidden' : '';
+  }
+  opener.addEventListener('click', function () { toggleToc(!toc.classList.contains('show')); });
+  toc.addEventListener('click', function (e) { if (e.target.closest('nav a') && toc.classList.contains('show')) toggleToc(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && toc.classList.contains('show')) { toggleToc(false); opener.focus(); } });
+  window.addEventListener('resize', function () { if (window.innerWidth > 860 && toc.classList.contains('show')) toggleToc(false); });
+
+  var links = {};
+  $('nav a', toc).forEach(function (a) { links[decodeURIComponent(a.getAttribute('href').slice(1))] = a; });
+  var spots = $('.chapter,.step,.part', main), busy = false;
+  function spy() {
+    busy = false;
+    var chapter = null, part = null, line = 140;
+    var end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    spots.forEach(function (s) {
+      if (s.getBoundingClientRect().top > line && !(end && s === spots[spots.length - 1])) return;
+      if (s.classList.contains('chapter')) { chapter = s; part = null; } else { part = s; }
+    });
+    $('nav .on', toc).forEach(function (n) { n.classList.remove('on'); });
+    if (chapter && links[chapter.id]) {
+      links[chapter.id].parentNode.classList.add('on');
+      if (part && links[part.id]) links[part.id].classList.add('on');
+      if (window.innerWidth > 860) {
+        var a = links[chapter.id], r = a.getBoundingClientRect(), t = toc.getBoundingClientRect();
+        if (r.top < t.top + 60 || r.bottom > t.bottom - 60) toc.scrollTop += r.top - t.top - 120;
+      }
+    }
+  }
+  window.addEventListener('scroll', function () { if (!busy) { busy = true; requestAnimationFrame(spy); } }, { passive: true });
+  spy();
+
+  // ---------- 复制命令 ----------
+  $('.copy').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var text = b.parentNode.querySelector('code').textContent;
+      function done(ok) { b.textContent = ok ? '已复制' : '请手动选择'; setTimeout(function () { b.textContent = '复制'; }, 1600); }
+      function old() {
+        var t = document.createElement('textarea');
+        t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+        document.body.append(t); t.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        t.remove(); done(ok);
+      }
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { done(true); }, old);
+      else old();
+    });
+  });
+})();
+
+</script>
+</body>
+</html>
