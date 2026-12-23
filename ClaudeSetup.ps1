@@ -1,9 +1,9 @@
 ﻿<#
-ClaudeSetup.ps1 5.19.46 | Claude Desktop 本机与 Hyper-V 部署 | Windows PowerShell 5.1 x64
+ClaudeSetup.ps1 5.19.58 | Claude Desktop 本机与 Hyper-V 部署 | Windows PowerShell 5.1 x64
 提示“禁止运行脚本”时，请双击同目录的 ClaudeSetup.cmd 启动，不更改系统执行策略。
 用日常登录账户以管理员身份运行。脚本放在共享区外，安装需官方 MSIX，测试需同目录原版 test_gateway.py 2.3。
 虚拟机：1 → 1 用 Windows 11 x64 ISO 安装并绑定账户，正常关机后选 1 → 2 部署 Claude。
-主机 10 → 1 发布本机输入优先的 RemoteApp 单窗口，10 → 2 改用虚拟机语言栏。两者均可按 Ctrl+Alt+I 使用本机输入框。使用受管内部网卡和 Windows 的远程登录提示。10 → 3 保留增强会话快捷方式，10 → 5 撤销来宾发布。脚本升级后首次双击快捷方式会请求一次 UAC，自动更新来宾启动器。
+主机 10 → 1 发布本机输入优先的 RemoteApp 单窗口，10 → 2 改用虚拟机语言栏。两者均可按 Ctrl+Alt+I 使用本机输入框。使用受管内部网卡和 Windows 的远程登录提示。10 → 3 保留增强会话快捷方式，10 → 5 撤销来宾发布。脚本升级后首次双击快捷方式会请求一次 UAC，自动更新来宾启动器。单窗口会话在会话内映射 Z 盘，剪贴板双向同步文本、图片、截图和文件（切换到 Claude 窗口时才把本机复制的文件送入来宾，离开窗口后恢复本机剪贴板）；当前聊天的 outputs 自动同步到共享区 Z:\Output（在 Claude 中点开哪个聊天，就换成哪个聊天的文件），下载也指向那里。
 日常连接：5 → 7、5 → 21 均可启动或重连增强会话，复用绑定账户的桌面，自动断开旧的连接窗口，强制交互策略仍生效。首次共享请用 5 → 6。连接后自动恢复已授权的 Z 盘并尝试启用主机 HTTP 代理（127.0.0.1:10808）。
 已注销或开机未登录时，确认无人登录且没有断开的用户会话后，脚本会恢复来宾开机自动登录并请求一次正常重启。来宾后台服务会短暂中断。
 5 → 13 修复本机与来宾的剪贴板同步，必要时仅重连此 VMConnect 窗口。5 → 23 保留原键鼠与连接修复。
@@ -43,9 +43,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$script:SetupVersion = '5.19.46'
+$script:SetupVersion = '5.19.58'
 # 来宾 RemoteApp 启动器版本。变化后，桌面快捷方式首次启动会请求一次 UAC 并自动同步。
-$script:LauncherVersion = '5.19.37.0'
+$script:LauncherVersion = '5.19.47.0'
 $BoundArgs    = $PSBoundParameters
 $ScriptDir    = $PSScriptRoot
 $Workspace    = 'D:\Claude\Workspace'
@@ -7438,7 +7438,7 @@ function Remove-ClaudeLeftovers($Items,[switch]$Vm) {
                     [IO.Directory]::Delete($x.Path,$false) # 不递归，出现其他文件时会失败并保留。
                 }
                 'Record' { Remove-Win11Record ([guid]$x.Path) }
-                'Publish' { Remove-ItemProperty -LiteralPath 'HKCU:\Software\ClaudeSetup5' -Name RemoteAppPublished,RemoteAppPublishError -ErrorAction SilentlyContinue }
+                'Publish' { Remove-ItemProperty -LiteralPath 'HKCU:\Software\ClaudeSetup5' -Name RemoteAppPublished,RemoteAppPublishError,ClipRelay -ErrorAction SilentlyContinue }
                 'Rdp' {
                     $base='Software\Microsoft\Terminal Server Client'
                     [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree("$base\Servers\192.168.247.2",$false)
@@ -8717,7 +8717,7 @@ function Remove-CleanExtras($Links,$Settings) {
         if ($current.AutoMap) { Remove-ItemProperty -LiteralPath $now.Path -Name ShareSecret -ErrorAction Stop }
         Remove-ItemProperty -LiteralPath $now.Path -Name PrivateMac,ShareHost -ErrorAction Stop
         # 启动器和已结束任务的状态记录。代理备份用于恢复原设置，须由主机 5 → 22 → 2 处理，此处保留。
-        foreach ($name in @((Get-Item -LiteralPath $now.Path).GetValueNames() | Where-Object { $_ -match '\A(?:RemoteAppLast|ClaudeSetup5-[0-9a-f]{32})\z' })) {
+        foreach ($name in @((Get-Item -LiteralPath $now.Path).GetValueNames() | Where-Object { $_ -match '\A(?:RemoteAppLast|ChatPage|ClaudeSetup5-[0-9a-f]{32})\z' })) {
             Remove-ItemProperty -LiteralPath $now.Path -Name $name -ErrorAction SilentlyContinue
         }
         if ((Get-Item -LiteralPath $now.Path).GetValueNames() -contains 'ProxyBackup') { Write-Note '来宾代理仍指向主机。如需恢复原设置，请在主机运行 5 → 22 → 2。' }
@@ -9314,7 +9314,17 @@ interface ILangBarMgr {
     [PreserveSig] int ShowFloating(uint flags);
     [PreserveSig] int GetShowFloatingStatus(out uint flags);
 }
+[ComImport, Guid("618736E0-3C3D-11CF-810C-00AA00389B71"), InterfaceType(ComInterfaceType.InterfaceIsDual)]
+interface IPageValue {
+    // 即系统的 IAccessible，只调用 get_accValue。前四项用于占住接口表中的位置。
+    [PreserveSig] int get_accParent([MarshalAs(UnmanagedType.IDispatch)] out object parent);
+    [PreserveSig] int get_accChildCount(out int count);
+    [PreserveSig] int get_accChild(object child,[MarshalAs(UnmanagedType.IDispatch)] out object item);
+    [PreserveSig] int get_accName(object child,[MarshalAs(UnmanagedType.BStr)] out string name);
+    [PreserveSig] int get_accValue(object child,[MarshalAs(UnmanagedType.BStr)] out string value);
+}
 public static class ClaudeRemoteApp {
+    [DllImport("oleacc.dll")] static extern int AccessibleObjectFromWindow(IntPtr window,uint id,ref Guid iid,[MarshalAs(UnmanagedType.Interface)] out IPageValue page);
     [DllImport("ole32.dll")] static extern int CoCreateInstance(ref Guid cls, IntPtr outer, uint context,
         ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IAppActivation manager);
     [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int MessageBox(IntPtr w,string text,string title,uint flags);
@@ -9340,6 +9350,31 @@ public static class ClaudeRemoteApp {
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hwnd,out Rect rect);
     [DllImport("user32.dll")] static extern IntPtr GetDesktopWindow(); // 父窗口留空会连仅消息窗口一起查到。
     [DllImport("user32.dll")] static extern IntPtr SetParent(IntPtr hwnd,IntPtr parent);
+    // 共享盘、剪贴板和输出目录：RemoteApp 会话没有 Explorer 的登录初始化，需要启动器补齐。
+    [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)] struct NetResource {
+        public int Scope,Type,DisplayType,Usage;
+        public string LocalName,RemoteName,Comment,Provider;
+    }
+    [StructLayout(LayoutKind.Sequential)] struct DataBlob { public int Size; public IntPtr Data; }
+    [DllImport("mpr.dll",CharSet=CharSet.Unicode,ExactSpelling=true)] static extern int WNetAddConnection2W(ref NetResource resource,string password,string user,int flags);
+    [DllImport("mpr.dll",CharSet=CharSet.Unicode,ExactSpelling=true)] static extern int WNetGetConnectionW(string local,System.Text.StringBuilder remote,ref int length);
+    [DllImport("crypt32.dll",SetLastError=true,CharSet=CharSet.Unicode,ExactSpelling=true)] static extern bool CryptUnprotectData(ref DataBlob input,IntPtr description,IntPtr entropy,IntPtr reserved,IntPtr prompt,int flags,ref DataBlob output);
+    [DllImport("shell32.dll",CharSet=CharSet.Unicode,ExactSpelling=true)] static extern int SHSetKnownFolderPath(ref Guid id,uint flags,IntPtr token,string path);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode,ExactSpelling=true)] static extern IntPtr SendMessageTimeoutW(IntPtr window,uint message,IntPtr wparam,string lparam,uint flags,uint timeout,out IntPtr result);
+    [DllImport("user32.dll")] static extern bool OpenClipboard(IntPtr owner);
+    [DllImport("user32.dll")] static extern bool EmptyClipboard();
+    [DllImport("user32.dll")] static extern IntPtr SetClipboardData(uint format,IntPtr data);
+    [DllImport("user32.dll")] static extern bool CloseClipboard();
+    [DllImport("kernel32.dll")] static extern IntPtr GlobalAlloc(uint flags,UIntPtr size);
+    [DllImport("kernel32.dll")] static extern IntPtr GlobalLock(IntPtr memory);
+    [DllImport("kernel32.dll")] static extern bool GlobalUnlock(IntPtr memory);
+    [DllImport("kernel32.dll")] static extern IntPtr GlobalFree(IntPtr memory);
+    [DllImport("ole32.dll")] static extern int CoInitializeEx(IntPtr reserved,uint mode);
+    [DllImport("user32.dll")] static extern uint GetClipboardSequenceNumber();
+    [DllImport("user32.dll")] static extern IntPtr GetClipboardData(uint format);
+    [DllImport("shell32.dll",CharSet=CharSet.Unicode,ExactSpelling=true)] static extern uint DragQueryFileW(IntPtr drop,uint index,System.Text.StringBuilder file,uint length);
+    static readonly Guid DownloadsFolder=new Guid("374DE290-123F-4565-9164-39C4925E467B");
+    static readonly object noteLock=new object();
     static bool reusedWindow,windStarted;
     [DllImport("user32.dll",ExactSpelling=true)] static extern bool SystemParametersInfoW(uint action,uint param,out int value,uint flags);
     [DllImport("user32.dll",ExactSpelling=true)] static extern bool SystemParametersInfoW(uint action,uint param,IntPtr value,uint flags);
@@ -9548,11 +9583,659 @@ public static class ClaudeRemoteApp {
         }
     }
     static void AddNote(string text) {
-        if (fontState.IndexOf(text)<0) fontState+="  "+text;
+        lock (noteLock) { if (fontState.IndexOf(text)<0) fontState+="  "+text; }
     }
     static void Note(string text) {
         AddNote(text);
         Status(lastState);
+    }
+    // HKCU\Software\ClaudeSetup5\ShareSecret 是 ConvertFrom-SecureString 生成的当前用户 DPAPI 密文。
+    static string UnprotectSharePassword(string hex) {
+        if (String.IsNullOrEmpty(hex) || (hex.Length&1)!=0) return null;
+        DataBlob input=new DataBlob(),output=new DataBlob();
+        byte[] raw=new byte[hex.Length/2];
+        try {
+            for (int i=0;i<raw.Length;i++) raw[i]=Convert.ToByte(hex.Substring(i*2,2),16);
+            input.Size=raw.Length;
+            input.Data=Marshal.AllocHGlobal(raw.Length);
+            Marshal.Copy(raw,0,input.Data,raw.Length);
+            if (!CryptUnprotectData(ref input,IntPtr.Zero,IntPtr.Zero,IntPtr.Zero,IntPtr.Zero,0,ref output)) return null;
+            return Marshal.PtrToStringUni(output.Data,output.Size/2);
+        } catch { return null; }
+        finally {
+            Array.Clear(raw,0,raw.Length);
+            if (output.Data!=IntPtr.Zero) { for (int i=0;i<output.Size;i++) Marshal.WriteByte(output.Data,i,0); Marshal.FreeHGlobal(output.Data); }
+            if (input.Data!=IntPtr.Zero) Marshal.FreeHGlobal(input.Data);
+        }
+    }
+    static string SharedDrive() {
+        var name=new System.Text.StringBuilder(600);
+        int length=name.Capacity;
+        return WNetGetConnectionW("Z:",name,ref length)==0 ? name.ToString() : null;
+    }
+    // 在本次会话内把 Z: 映射到主机共享。已在同一目标时不重复连接；Z: 已用于其他位置时不覆盖。
+    static bool EnsureShare() {
+        const string remote=@"\\192.168.247.1\ClaudeWork$";
+        try {
+            string current=SharedDrive();
+            if (current!=null) return String.Equals(current,remote,StringComparison.OrdinalIgnoreCase);
+            using (var key=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\ClaudeSetup5")) {
+                if (key==null) return false;
+                string host=key.GetValue("ShareHost") as string;
+                string secret=key.GetValue("ShareSecret") as string;
+                if (String.IsNullOrEmpty(host) || host.IndexOfAny(new char[]{'\\','/',':',' '})>=0) return false;
+                string password=UnprotectSharePassword(secret);
+                if (password==null) return false;
+                var net=new NetResource();
+                net.Type=1; net.LocalName="Z:"; net.RemoteName=remote;
+                WNetAddConnection2W(ref net,password,host+@"\ClaudeFiles",0);
+            }
+            current=SharedDrive();
+            return current!=null && String.Equals(current,remote,StringComparison.OrdinalIgnoreCase);
+        } catch { return false; }
+    }
+    // 把“下载”已知文件夹指向共享区 Output（浏览器下载、另存为到下载的文件会落在这里）；Z 盘未连接时不改动用户目录。
+    // 会话 outputs 里的生成文件不走“下载”，由 StartOutputSync 另行同步。
+    static void PrepareOutput() {
+        try {
+            if (!System.IO.Directory.Exists(@"Z:\Output")) System.IO.Directory.CreateDirectory(@"Z:\Output");
+            if (!System.IO.Directory.Exists(@"Z:\Input")) System.IO.Directory.CreateDirectory(@"Z:\Input");
+            Guid folder=DownloadsFolder;
+            int hr=SHSetKnownFolderPath(ref folder,0,IntPtr.Zero,@"Z:\Output");
+            if (hr!=0) {
+                using (var key=Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders"))
+                    key.SetValue("{374DE290-123F-4565-9164-39C4925E467B}",@"Z:\Output",Microsoft.Win32.RegistryValueKind.ExpandString);
+                using (var key=Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders"))
+                    key.SetValue("{374DE290-123F-4565-9164-39C4925E467B}",@"Z:\Output");
+                IntPtr result;
+                SendMessageTimeoutW(new IntPtr(0xffff),0x001A,IntPtr.Zero,"Shell Folders",2,1000,out result);
+            }
+        } catch {}
+    }
+    // RemoteApp 会话没有桌面外壳，rdpclip 不一定随会话启动；剪贴板重定向依赖它在当前会话内运行。
+    static void EnsureClipboard() {
+        try {
+            foreach (var p in Process.GetProcessesByName("rdpclip")) using (p) { if (p.SessionId==session) return; }
+            var start=new ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory,"rdpclip.exe")) { UseShellExecute=false };
+            using (Process.Start(start)) {}
+        } catch {}
+    }
+    // RDP 剪贴板传来的文件是虚格式，Chromium/Electron 读不到；改成共享区真实文件的 CF_HDROP。
+    static bool SetFileDrop(string[] files) {
+        if (files==null || files.Length==0) return false;
+        IntPtr memory=IntPtr.Zero;
+        try {
+            using (var stream=new System.IO.MemoryStream()) {
+                var writer=new System.IO.BinaryWriter(stream);
+                writer.Write((uint)20); writer.Write(0); writer.Write(0); writer.Write(0); writer.Write(1); // DROPFILES: pFiles, x, y, fNC, fWide
+                foreach (string file in files) {
+                    writer.Write(System.Text.Encoding.Unicode.GetBytes(file)); writer.Write((ushort)0);
+                }
+                writer.Write((ushort)0);
+                writer.Flush();
+                byte[] data=stream.ToArray();
+                memory=GlobalAlloc(0x0002,new UIntPtr((uint)data.Length));
+                if (memory==IntPtr.Zero) return false;
+                IntPtr target=GlobalLock(memory);
+                if (target==IntPtr.Zero) { GlobalFree(memory); return false; }
+                Marshal.Copy(data,0,target,data.Length);
+                GlobalUnlock(memory);
+                if (!OpenClipboard(IntPtr.Zero)) { GlobalFree(memory); return false; }
+                bool ok=false;
+                try { EmptyClipboard(); ok=SetClipboardData(15,memory)!=IntPtr.Zero; } // CF_HDROP
+                finally { CloseClipboard(); if (!ok) GlobalFree(memory); }
+                return ok;
+            }
+        } catch { return false; }
+    }
+    // 读本会话剪贴板里的 CF_HDROP（来宾中复制的真实文件路径）。
+    static string[] DropFiles() {
+        for (int attempt=0;attempt<3;attempt++) {
+            if (!OpenClipboard(IntPtr.Zero)) { System.Threading.Thread.Sleep(60); continue; }
+            try {
+                IntPtr drop=GetClipboardData(15);
+                if (drop==IntPtr.Zero) return new string[0];
+                uint count=DragQueryFileW(drop,0xFFFFFFFFU,null,0);
+                if (count==0 || count>1000) return new string[0];
+                var list=new System.Collections.Generic.List<string>();
+                for (uint i=0;i<count;i++) {
+                    uint length=DragQueryFileW(drop,i,null,0);
+                    if (length==0) continue;
+                    var buffer=new System.Text.StringBuilder((int)length+1);
+                    if (DragQueryFileW(drop,i,buffer,(uint)buffer.Capacity)>0) list.Add(buffer.ToString());
+                }
+                return list.ToArray();
+            } catch { return new string[0]; }
+            finally { CloseClipboard(); }
+        }
+        return new string[0];
+    }
+    // 来宾里复制了文件：共享区内的直接记相对路径，其余复制到 Input\ClipboardGuest 并写清单，由主机端转成真实的本机文件列表。
+    static void GuestClipboard(uint seq) {
+        string[] files=DropFiles();
+        if (files==null || files.Length==0) return;
+        string name=DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+seq.ToString();
+        string dir=System.IO.Path.Combine(@"Z:\Input\ClipboardGuest",name);
+        string manifest=@"Z:\Input\.clipboard-guest";
+        var rel=new System.Collections.Generic.List<string>();
+        var staged=new System.Collections.Generic.List<string>();
+        long size=0;
+        foreach (string f in files) {
+            if (String.IsNullOrEmpty(f)) continue;
+            if (f.StartsWith(@"Z:\",StringComparison.OrdinalIgnoreCase)) {
+                string r=f.Substring(3);
+                if (r.Length==0 || r.IndexOf("..",StringComparison.Ordinal)>=0) continue;
+                // 本机送进来的文件、之前转发过的副本和本程序的内部目录不再回传。
+                if (r.StartsWith(@"Input\Clipboard\",StringComparison.OrdinalIgnoreCase) || r.StartsWith(@"Input\ClipboardGuest\",StringComparison.OrdinalIgnoreCase) ||
+                    r.StartsWith(@"Input\.",StringComparison.OrdinalIgnoreCase)) continue;
+                rel.Add(r);
+                continue;
+            }
+            try {
+                var info=new System.IO.FileInfo(f);
+                if (!info.Exists) continue;
+                size+=info.Length;
+                if (size>2147483648L || rel.Count+staged.Count>=100) break;
+                staged.Add(f);
+            } catch {}
+        }
+        if (staged.Count>0) {
+            try { System.IO.Directory.CreateDirectory(dir); } catch { staged.Clear(); }
+            var used=new System.Collections.Generic.Dictionary<string,bool>(StringComparer.OrdinalIgnoreCase);
+            foreach (string f in staged) {
+                string leaf=System.IO.Path.GetFileName(f);
+                string target=leaf; int n=2;
+                while (used.ContainsKey(target)) target=System.IO.Path.GetFileNameWithoutExtension(leaf)+" ("+(n++)+")"+System.IO.Path.GetExtension(leaf);
+                used[target]=true;
+                try {
+                    System.IO.File.Copy(f,System.IO.Path.Combine(dir,target),true);
+                    rel.Add(@"Input\ClipboardGuest\"+name+@"\"+target);
+                } catch {}
+            }
+        }
+        if (rel.Count==0) return;
+        try {
+            System.IO.Directory.CreateDirectory(manifest);
+            string tmp=System.IO.Path.Combine(manifest,".tmp-"+name);
+            System.IO.File.WriteAllLines(tmp,rel.ToArray(),new System.Text.UTF8Encoding(false));
+            System.IO.File.Move(tmp,System.IO.Path.Combine(manifest,name+".txt"));
+        } catch {}
+    }
+    static string NewestClipboardRequest() {
+        try {
+            string folder=@"Z:\Input\.clipboard";
+            if (!System.IO.Directory.Exists(folder)) return null;
+            string best=null; long ticks=0;
+            foreach (string file in System.IO.Directory.GetFiles(folder,"*.req")) {
+                long t=System.IO.File.GetLastWriteTimeUtc(file).Ticks;
+                if (best==null || t>ticks) { best=file; ticks=t; }
+            }
+            if (best==null) return null;
+            string ticket=System.IO.File.ReadAllText(best).Trim();
+            if (ticket.Length==0 || ticket.Length>64) return null;
+            return System.IO.Path.GetFileNameWithoutExtension(best)+"|"+ticket;
+        } catch { return null; }
+    }
+    // 按主机写好的清单把共享区里的真实文件设为来宾剪贴板 CF_HDROP。返回 false 时下次再试。
+    static bool DeliverClipboardManifest(string txt) {
+        var files=new System.Collections.Generic.List<string>();
+        try {
+            foreach (string line in System.IO.File.ReadAllLines(txt)) {
+                string rel=line.Trim();
+                if (rel.Length==0 || rel.IndexOf("..",StringComparison.Ordinal)>=0 || rel.IndexOf(':')>=0 || rel.StartsWith("\\",StringComparison.Ordinal)) continue;
+                string path=rel[0]=='/' ? @"Z:\"+rel.Substring(1) : @"Z:\Input\"+rel; // 斜杠开头表示共享区内的原文件
+                if (!System.IO.File.Exists(path)) return false; // 共享目录缓存可能稍晚更新，下次再试
+                files.Add(path);
+            }
+        } catch { return false; }
+        if (!SetFileDrop(files.ToArray())) return false;
+        Note("剪贴板文件可用");
+        return true;
+    }
+    static void WriteClipboardAck(string name,string ticket) {
+        try {
+            string folder=@"Z:\Input\.clipboard";
+            string tmp=System.IO.Path.Combine(folder,".tmp-ack-"+name);
+            System.IO.File.WriteAllText(tmp,ticket,new System.Text.UTF8Encoding(false));
+            System.IO.File.Copy(tmp,System.IO.Path.Combine(folder,name+".ack"),true);
+            System.IO.File.Delete(tmp);
+        } catch {}
+    }
+    // 连接期间值守：Z 盘掉线时重试；只在主机切换到 Claude 窗口并写 .req 请求时才设置来宾剪贴板并写 .ack 回执，
+    // 不因主机复制文件而改动，否则会经 RDP 回传并顶掉本机剪贴板；来宾里复制了文件则反向写清单，让主机端把真实文件放进本机剪贴板。
+    static void StartShareWatcher(bool shared) {
+        var thread=new System.Threading.Thread(delegate() {
+            CoInitializeEx(IntPtr.Zero,2); // 后台线程恢复共享时要调用 Shell 接口。
+            string lastRequest=NewestClipboardRequest(); // 启动前留下的旧请求不处理。
+            uint clipSeq=GetClipboardSequenceNumber(),selfSeq=0;
+            int idle=0;
+            while (!Disconnected(session)) {
+                try {
+                    if (!shared && (++idle%24)==0) {
+                        shared=EnsureShare();
+                        if (shared) { AddNote("共享已连接"); PrepareOutput(); }
+                    }
+                    if (shared) {
+                        string req=NewestClipboardRequest();
+                        if (req!=null && req!=lastRequest) {
+                            int bar=req.IndexOf('|');
+                            string name=req.Substring(0,bar), ticket=req.Substring(bar+1);
+                            string txt=System.IO.Path.Combine(@"Z:\Input\.clipboard",name+".txt");
+                            if (DeliverClipboardManifest(txt)) {
+                                lastRequest=req;
+                                WriteClipboardAck(name,ticket);
+                                selfSeq=GetClipboardSequenceNumber(); clipSeq=selfSeq;
+                            }
+                        }
+                        uint seq=GetClipboardSequenceNumber();
+                        if (seq!=clipSeq) {
+                            clipSeq=seq;
+                            if (seq!=selfSeq) GuestClipboard(seq);
+                        }
+                    }
+                } catch {}
+                System.Threading.Thread.Sleep(250);
+            }
+        });
+        thread.IsBackground=true;
+        thread.Start();
+    }
+    // Claude 生成的文件不在“下载”里。应用数据目录的 local-agent-mode-sessions 下，每个会话在 local_<uuid>.json 旁
+    // 有一个工作目录（名称是 uuid 前 8 位或 local_<uuid>），其 outputs 子目录才是 Claude 的产出。3P 版在
+    // %LOCALAPPDATA%\Claude-3p，标准版在 %APPDATA%\Claude，MSIX 还可能虚拟化到 Packages\Claude_pzs8sxrjxfjjc\LocalCache 下。
+    static string[] OutputRoots() {
+        var roots=new System.Collections.Generic.List<string>();
+        string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        string roaming=Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        foreach (string name in new string[]{"Claude-3p","Claude"}) {
+            string[] bases=new string[]{
+                System.IO.Path.Combine(local,name),
+                System.IO.Path.Combine(roaming,name),
+                System.IO.Path.Combine(local,@"Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\"+name),
+                System.IO.Path.Combine(local,@"Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\"+name)};
+            foreach (string dir in bases) {
+                string sessions=System.IO.Path.Combine(dir,"local-agent-mode-sessions");
+                if (System.IO.Directory.Exists(sessions)) roots.Add(sessions);
+            }
+        }
+        return roots.ToArray();
+    }
+    static bool SessionDirName(string name) {
+        if (name.Length==8) {
+            foreach (char c in name) if (!Uri.IsHexDigit(c)) return false;
+            return true;
+        }
+        return name.Length==42 && name.StartsWith("local_",StringComparison.OrdinalIgnoreCase);
+    }
+    // 会话记录是与工作目录并排的 local_<uuid>.json；8 位前缀的工作目录找同目录下 local_<前缀>*.json，
+    // local_<uuid> 的工作目录找同名 .json（少数版本把记录放在工作目录里）。上层目录常放着许多会话的记录，不能凭它认定会话。
+    static string SessionRecord(string wd) {
+        string name=System.IO.Path.GetFileName(wd);
+        string parent=System.IO.Path.GetDirectoryName(wd);
+        try {
+            if (name.StartsWith("local_",StringComparison.OrdinalIgnoreCase)) {
+                string exact=System.IO.Path.Combine(parent,name+".json");
+                if (System.IO.File.Exists(exact)) return exact;
+                foreach (string f in System.IO.Directory.GetFiles(wd,"local_*.json")) return f;
+            } else if (parent!=null) {
+                foreach (string f in System.IO.Directory.GetFiles(parent,"local_*.json"))
+                    if (System.IO.Path.GetFileName(f).StartsWith("local_"+name,StringComparison.OrdinalIgnoreCase)) return f;
+            }
+        } catch {}
+        return null;
+    }
+    static bool IsSessionDir(string wd) {
+        if (SessionRecord(wd)!=null) return true;
+        try {
+            return System.IO.Directory.Exists(System.IO.Path.Combine(wd,"outputs")) ||
+                System.IO.Directory.Exists(System.IO.Path.Combine(wd,"uploads")) ||
+                System.IO.File.Exists(System.IO.Path.Combine(wd,"audit.jsonl"));
+        } catch { return false; }
+    }
+    // 找出 local-agent-mode-sessions 下的会话工作目录；不进入工作目录内部，也不跟随重解析点。
+    static void FindSessions(string dir,int depth,System.Collections.Generic.List<string> found) {
+        if (depth>6) return;
+        string[] subs;
+        try { subs=System.IO.Directory.GetDirectories(dir); } catch { return; }
+        foreach (string sub in subs) {
+            string name=System.IO.Path.GetFileName(sub);
+            if (SessionDirName(name) && IsSessionDir(sub)) {
+                if (!found.Contains(sub)) found.Add(sub);
+                continue;
+            }
+            if (name.StartsWith(".",StringComparison.Ordinal) || String.Equals(name,"node_modules",StringComparison.OrdinalIgnoreCase)) continue;
+            try { if ((System.IO.File.GetAttributes(sub) & System.IO.FileAttributes.ReparsePoint)!=0) continue; } catch { continue; }
+            FindSessions(sub,depth+1,found);
+        }
+    }
+    static long OutputTreeTime(string dir) {
+        long t=0;
+        try {
+            foreach (string f in System.IO.Directory.GetFiles(dir)) t=Math.Max(t,System.IO.File.GetLastWriteTimeUtc(f).Ticks);
+            foreach (string d in System.IO.Directory.GetDirectories(dir)) {
+                try { if ((System.IO.File.GetAttributes(d) & System.IO.FileAttributes.ReparsePoint)!=0) continue; } catch { continue; }
+                t=Math.Max(t,OutputTreeTime(d));
+            }
+        } catch {}
+        return t;
+    }
+    // 会话最近活动时间：会话记录、工作目录顶层的记录文件（audit.jsonl 等）和 outputs 里最新的修改时间。
+    static long SessionTime(string wd) {
+        long t=0;
+        try {
+            string record=SessionRecord(wd);
+            if (record!=null) t=System.IO.File.GetLastWriteTimeUtc(record).Ticks;
+        } catch {}
+        try { foreach (string f in System.IO.Directory.GetFiles(wd)) t=Math.Max(t,System.IO.File.GetLastWriteTimeUtc(f).Ticks); } catch {}
+        return Math.Max(t,OutputTreeTime(System.IO.Path.Combine(wd,"outputs")));
+    }
+    // 读不到正在查看的聊天时，当前聊天＝最近有活动的会话。每次只同步一个会话的 outputs。
+    static string ChooseSession(System.Collections.Generic.List<string> sessions) {
+        string best=null; long bestTime=-1;
+        foreach (string wd in sessions) {
+            long t=SessionTime(wd);
+            if (t>bestTime) { bestTime=t; best=wd; }
+        }
+        return best;
+    }
+    const string SessionId="(?:local_)?[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}";
+    // 正在查看的聊天：Claude 窗口的页面地址带有会话编号（…/cowork/local_<uuid>）。只读地址，不读聊天内容。
+    static string pageNote="",logNote="",chatNote;
+    static string ViewedChat(System.Collections.Generic.List<string> sessions) {
+        int pages=0; string shown="";
+        pageNote="没有找到窗口";
+        IntPtr main=mainWindow,page=IntPtr.Zero;
+        if (!IsWindow(main)) main=windowPid==0 ? IntPtr.Zero : MainWindow(windowPid); // 主窗口可能已重建
+        if (main==IntPtr.Zero) return null;
+        for (int i=0;i<20;i++) {
+            page=FindWindowEx(main,page,"Chrome_RenderWidgetHostHWND",null);
+            if (page==IntPtr.Zero) break;
+            pages++;
+            IPageValue item=null;
+            try {
+                Guid iid=typeof(IPageValue).GUID;
+                string url;
+                if (AccessibleObjectFromWindow(page,0xFFFFFFFC,ref iid,out item)!=0 || item==null) continue; // OBJID_CLIENT
+                if (item.get_accValue(0,out url)!=0 || String.IsNullOrEmpty(url)) continue;
+                // 诊断只留地址的形状：去掉参数，编号换成占位文字。
+                string shape=System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Replace(url,@"[?#].*\z","",System.Text.RegularExpressions.RegexOptions.Singleline),"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}","编号");
+                shown+="  "+(shape.Length>80 ? shape.Substring(0,80) : shape);
+                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(url,SessionId)) {
+                    string found=FindChat(sessions,m.Value);
+                    if (found!=null) { pageNote="已识别"+shown; return found; }
+                }
+            } catch {
+            } finally { if (item!=null) Marshal.ReleaseComObject(item); }
+        }
+        pageNote="页面 "+pages+(shown.Length==0 ? "  读不到地址" : "  地址中没有匹配的聊天"+shown);
+        return null;
+    }
+    // 备用：Claude 的 main.log 会记录切换到的会话。只认值守期间新出现的切换，返回最后一次的会话编号。
+    static string logChat;
+    static long logTime;
+    static bool logRead;
+    static void ReadLoggedChat(string[] roots) {
+        string file=null; DateTime newest=DateTime.MinValue;
+        foreach (string root in roots) {
+            string log=System.IO.Path.Combine(System.IO.Path.GetDirectoryName(root),@"logs\main.log");
+            if (!System.IO.File.Exists(log) || System.IO.File.GetLastWriteTimeUtc(log)<=newest) continue;
+            newest=System.IO.File.GetLastWriteTimeUtc(log); file=log;
+        }
+        logNote="  无日志";
+        if (file==null) return;
+        string text;
+        using (var stream=new System.IO.FileStream(file,System.IO.FileMode.Open,System.IO.FileAccess.Read,System.IO.FileShare.ReadWrite | System.IO.FileShare.Delete)) {
+            if (stream.Length>262144) stream.Seek(-262144,System.IO.SeekOrigin.End);
+            using (var reader=new System.IO.StreamReader(stream,System.Text.Encoding.UTF8)) text=reader.ReadToEnd();
+        }
+        string last=null;
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(text,@"(?:setFocusedSession|LocalAgentModeSessions\.getSupportedCommands): sessionId=("+SessionId+")"))
+            last=m.Groups[1].Value;
+        logNote=last==null ? "  日志无切换记录" : "  日志有切换记录";
+        if (last!=null && last!=logChat) { logChat=last; logTime=logRead ? DateTime.UtcNow.Ticks : 0; }
+        logRead=true;
+    }
+    static string FindChat(System.Collections.Generic.List<string> sessions,string id) {
+        if (id==null) return null;
+        if (!id.StartsWith("local_",StringComparison.OrdinalIgnoreCase)) id="local_"+id;
+        var same=new System.Collections.Generic.List<string>();
+        foreach (string wd in sessions) {
+            string name=System.IO.Path.GetFileName(wd);
+            if (String.Equals(name,id,StringComparison.OrdinalIgnoreCase) ||
+                (name.Length==8 && id.StartsWith("local_"+name,StringComparison.OrdinalIgnoreCase))) same.Add(wd);
+        }
+        return ChooseSession(same);
+    }
+    class OutputCopy { public string Dest; public long Length; public long Ticks; public long RetryAt; public int Fails; }
+    class OutputEntry { public long Length; public long Ticks; }
+    static readonly System.Collections.Generic.Dictionary<string,OutputCopy> outputCopies=
+        new System.Collections.Generic.Dictionary<string,OutputCopy>(StringComparer.OrdinalIgnoreCase);
+    // 已同步到共享区 Output 的文件（键是相对 Output 的路径），连同源文件当时的大小和修改时间，切换聊天时用来清理旧文件。
+    static readonly System.Collections.Generic.Dictionary<string,OutputEntry> outputEntries=
+        new System.Collections.Generic.Dictionary<string,OutputEntry>(StringComparer.OrdinalIgnoreCase);
+    // 之前聊天留下、还没移除成功的文件和文件夹，值守期间持续重试。
+    static readonly System.Collections.Generic.Dictionary<string,OutputEntry> oldEntries=
+        new System.Collections.Generic.Dictionary<string,OutputEntry>(StringComparer.OrdinalIgnoreCase);
+    static readonly System.Collections.Generic.List<string> oldDirs=new System.Collections.Generic.List<string>();
+    static string stateSession;
+    static bool stateLoaded,stateDirty,outputNoted;
+    static void LoadOutputState() {
+        stateLoaded=true;
+        outputEntries.Clear(); stateSession=null;
+        try {
+            string file=@"Z:\Input\.output-sync\state.txt";
+            if (!System.IO.File.Exists(file)) return;
+            foreach (string line in System.IO.File.ReadAllLines(file)) {
+                if (line.StartsWith("session|",StringComparison.Ordinal)) { stateSession=line.Substring(8); continue; }
+                if (line.StartsWith("dir|",StringComparison.Ordinal)) { if (line.Length>4) oldDirs.Add(line.Substring(4)); continue; }
+                string[] parts=line.Split('\t');
+                long length,ticks;
+                if (parts.Length!=3 || parts[0].Length==0 || !long.TryParse(parts[1],out length) || !long.TryParse(parts[2],out ticks)) continue;
+                var entry=new OutputEntry(); entry.Length=length; entry.Ticks=ticks;
+                outputEntries[parts[0]]=entry;
+            }
+        } catch {}
+    }
+    static void SaveOutputState() {
+        try {
+            string dir=@"Z:\Input\.output-sync";
+            System.IO.Directory.CreateDirectory(dir);
+            var lines=new System.Collections.Generic.List<string>();
+            lines.Add("session|"+(stateSession==null ? "" : stateSession));
+            foreach (var pair in outputEntries) lines.Add(pair.Key+"\t"+pair.Value.Length.ToString()+"\t"+pair.Value.Ticks.ToString());
+            foreach (var pair in oldEntries) if (!outputEntries.ContainsKey(pair.Key)) lines.Add(pair.Key+"\t"+pair.Value.Length.ToString()+"\t"+pair.Value.Ticks.ToString());
+            foreach (string old in oldDirs) lines.Add("dir|"+old);
+            string tmp=System.IO.Path.Combine(dir,".tmp-state");
+            System.IO.File.WriteAllLines(tmp,lines.ToArray(),new System.Text.UTF8Encoding(false));
+            System.IO.File.Copy(tmp,System.IO.Path.Combine(dir,"state.txt"),true);
+            System.IO.File.Delete(tmp);
+        } catch {}
+        stateDirty=false;
+    }
+    static bool UsesDir(System.Collections.Generic.Dictionary<string,OutputEntry> entries,string dir) {
+        foreach (string key in entries.Keys) if (key.StartsWith(dir+"\\",StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+    // 移除之前聊天同步过来的文件和文件夹。被占用而删不掉的留到下次再试；含有用户自己的文件时，文件夹保留。
+    static void CleanOldOutput() {
+        foreach (var pair in new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string,OutputEntry>>(oldEntries)) {
+            try {
+                string dest=System.IO.Path.Combine(@"Z:\Output",pair.Key);
+                if (!outputEntries.ContainsKey(pair.Key) && System.IO.File.Exists(dest)) {
+                    var info=new System.IO.FileInfo(dest);
+                    if (info.Length==pair.Value.Length && info.LastWriteTimeUtc.Ticks==pair.Value.Ticks) {
+                        if (info.IsReadOnly) info.IsReadOnly=false;
+                        info.Delete();
+                    }
+                }
+                oldEntries.Remove(pair.Key);
+                stateDirty=true;
+            } catch {}
+        }
+        var dirs=new System.Collections.Generic.List<string>(oldDirs);
+        dirs.Sort(delegate(string a,string b) { return b.Length.CompareTo(a.Length); }); // 先删里层
+        foreach (string dir in dirs) {
+            try {
+                if (UsesDir(oldEntries,dir)) continue;
+                string full=System.IO.Path.Combine(@"Z:\Output",dir);
+                if (!UsesDir(outputEntries,dir) && System.IO.Directory.Exists(full)) {
+                    string[] left=System.IO.Directory.GetFileSystemEntries(full);
+                    bool own=false; // 除 Windows 自动生成的文件和未完成的临时文件外，还有别的内容
+                    foreach (string f in left) {
+                        string name=System.IO.Path.GetFileName(f);
+                        if (!String.Equals(name,"desktop.ini",StringComparison.OrdinalIgnoreCase) && !String.Equals(name,"Thumbs.db",StringComparison.OrdinalIgnoreCase) &&
+                            !name.EndsWith(".cs5tmp",StringComparison.OrdinalIgnoreCase)) own=true;
+                    }
+                    if (own) continue;
+                    foreach (string f in left) { System.IO.File.SetAttributes(f,System.IO.FileAttributes.Normal); System.IO.File.Delete(f); }
+                    new System.IO.DirectoryInfo(full).Attributes=System.IO.FileAttributes.Normal; // 只读文件夹无法直接删除
+                    System.IO.Directory.Delete(full,false);
+                }
+                oldDirs.Remove(dir);
+                stateDirty=true;
+            } catch {}
+        }
+    }
+    // 当前聊天换到别的会话时，移除上一个会话自动同步过去且仍与同步时一致的文件；用户自己放进 Output 或改过的文件不动。
+    // 该聊天生成的文件夹一并移除。正被其他程序打开的，由 CleanOldOutput 每 5 秒重试。
+    static void SelectSession(string wd) {
+        if (String.Equals(stateSession,wd,StringComparison.OrdinalIgnoreCase)) return;
+        foreach (var pair in outputEntries) {
+            oldEntries[pair.Key]=pair.Value;
+            for (string dir=System.IO.Path.GetDirectoryName(pair.Key);!String.IsNullOrEmpty(dir);dir=System.IO.Path.GetDirectoryName(dir))
+                if (!oldDirs.Contains(dir)) oldDirs.Add(dir);
+        }
+        outputEntries.Clear();
+        CleanOldOutput();
+        outputCopies.Clear();
+        stateSession=wd;
+        SaveOutputState();
+        AddNote("输出已跟随当前聊天"); Status(lastState);
+    }
+    // 共享区已有同名文件且大小相同时视为上次已同步；大小不同视为同名冲突，改名为“名称 (2).扩展名”，不覆盖已有文件。
+    static string OutputDestination(string rel,long length) {
+        string dest=System.IO.Path.Combine(@"Z:\Output",rel);
+        try {
+            if (!System.IO.File.Exists(dest)) return dest;
+            if (new System.IO.FileInfo(dest).Length==length) return dest;
+            string folder=System.IO.Path.GetDirectoryName(dest);
+            string stem=System.IO.Path.GetFileNameWithoutExtension(dest);
+            string ext=System.IO.Path.GetExtension(dest);
+            for (int n=2;n<1000;n++) {
+                string candidate=System.IO.Path.Combine(folder,stem+" ("+n+")"+ext);
+                if (!System.IO.File.Exists(candidate)) return candidate;
+                if (new System.IO.FileInfo(candidate).Length==length) return candidate;
+            }
+        } catch {}
+        return null;
+    }
+    // 先写同目录临时文件，核对大小后再覆盖目的文件，避免共享区里出现复制到一半的文件。
+    static bool CopyOutput(string src,string dest,long length) {
+        string tmp=dest+".cs5tmp";
+        try {
+            string folder=System.IO.Path.GetDirectoryName(dest);
+            if (!System.IO.Directory.Exists(folder)) System.IO.Directory.CreateDirectory(folder);
+            System.IO.File.Copy(src,tmp,true);
+            if (new System.IO.FileInfo(tmp).Length!=length) { System.IO.File.Delete(tmp); return false; } // 源文件正在写入，下次再试。
+            System.IO.File.Copy(tmp,dest,true);
+            System.IO.File.Delete(tmp);
+            return true;
+        } catch {
+            try { if (System.IO.File.Exists(tmp)) System.IO.File.Delete(tmp); } catch {}
+            return false;
+        }
+    }
+    static void SyncOutputFile(string root,string src) {
+        try {
+            var info=new System.IO.FileInfo(src);
+            OutputCopy state;
+            if (!outputCopies.TryGetValue(src,out state)) {
+                state=new OutputCopy();
+                state.Length=-1; state.Ticks=-1;
+                state.Dest=OutputDestination(src.Substring(root.Length).TrimStart('\\'),info.Length);
+                if (state.Dest==null) return;
+                outputCopies[src]=state;
+            }
+            long now=DateTime.UtcNow.Ticks;
+            if (now<state.RetryAt) return;
+            if (state.Length==info.Length && state.Ticks==info.LastWriteTimeUtc.Ticks) return;
+            if (CopyOutput(src,state.Dest,info.Length)) {
+                state.Length=info.Length; state.Ticks=info.LastWriteTimeUtc.Ticks; state.Fails=0;
+                var entry=new OutputEntry(); entry.Length=info.Length; entry.Ticks=info.LastWriteTimeUtc.Ticks;
+                outputEntries[state.Dest.Substring(@"Z:\Output".Length).TrimStart('\\')]=entry;
+                stateDirty=true;
+                if (!outputNoted) { outputNoted=true; AddNote("生成文件已同步"); Status(lastState); }
+            } else {
+                // 失败（目的文件被占用、路径过长等）后逐步延长重试间隔，最多约 40 秒一次。
+                if (state.Fails<10) state.Fails++;
+                state.RetryAt=now+40000000L*state.Fails;
+            }
+        } catch {}
+    }
+    static void SyncOutputDir(string root,string dir) {
+        string[] files;
+        try { files=System.IO.Directory.GetFiles(dir); } catch { return; }
+        foreach (string src in files) SyncOutputFile(root,src);
+        string[] subs;
+        try { subs=System.IO.Directory.GetDirectories(dir); } catch { return; }
+        foreach (string sub in subs) {
+            string name=System.IO.Path.GetFileName(sub);
+            if (String.Equals(name,"node_modules",StringComparison.OrdinalIgnoreCase) || String.Equals(name,"__pycache__",StringComparison.OrdinalIgnoreCase) ||
+                String.Equals(name,".git",StringComparison.OrdinalIgnoreCase)) continue;
+            try { if ((System.IO.File.GetAttributes(sub) & System.IO.FileAttributes.ReparsePoint)!=0) continue; } catch { continue; }
+            SyncOutputDir(root,sub);
+        }
+    }
+    // 连接期间值守：每 5 秒重新找会话，每秒核对正在查看的聊天，并把当前聊天 outputs 里的新文件和改动同步到共享区 Output。
+    // 换到别的聊天时，把上一个聊天自动同步过去的文件清掉（只清未被改动的）。Z 盘未连接时自动跳过。
+    static void StartOutputSync() {
+        var thread=new System.Threading.Thread(delegate() {
+            var sessions=new System.Collections.Generic.List<string>();
+            string current=null;
+            bool seen=false; // 已能从窗口识别聊天。此后停在新聊天或设置页时保持原来的聊天，不再按活动时间猜测。
+            int round=0;
+            while (!Disconnected(session)) {
+                try {
+                    if (!stateLoaded && System.IO.Directory.Exists(@"Z:\Input")) LoadOutputState();
+                    if ((round++%5)==0) {
+                        sessions.Clear();
+                        string[] roots=OutputRoots();
+                        foreach (string root in roots) FindSessions(root,0,sessions);
+                        if (!seen) {
+                            current=ChooseSession(sessions);
+                            try { ReadLoggedChat(roots); } catch {}
+                            string logged=FindChat(sessions,logChat);
+                            if (logged!=null && logTime>SessionTime(current)) { current=logged; AddNote("按日志识别聊天"); Status(lastState); }
+                        }
+                    }
+                    string viewed=ViewedChat(sessions);
+                    string note=pageNote+"  会话 "+sessions.Count+logNote;
+                    if (note!=chatNote) {
+                        chatNote=note;
+                        try { Microsoft.Win32.Registry.SetValue(@"HKEY_CURRENT_USER\Software\ClaudeSetup5","ChatPage",DateTime.Now.ToString("HH:mm:ss")+"  "+note); } catch {}
+                    }
+                    if (viewed!=null) {
+                        current=viewed;
+                        if (!seen) { seen=true; AddNote("按窗口识别聊天"); Status(lastState); }
+                    }
+                    if (stateLoaded && current!=null && System.IO.Directory.Exists(@"Z:\Output")) {
+                        SelectSession(current);
+                        if ((round%5)==0 && oldEntries.Count+oldDirs.Count>0) {
+                            CleanOldOutput();
+                            if (stateDirty) SaveOutputState();
+                        }
+                        string outputs=System.IO.Path.Combine(current,"outputs");
+                        if (System.IO.Directory.Exists(outputs)) {
+                            SyncOutputDir(outputs,outputs);
+                            if (stateDirty) SaveOutputState();
+                        }
+                    }
+                } catch {}
+                System.Threading.Thread.Sleep(1000);
+            }
+        });
+        thread.IsBackground=true;
+        thread.Start();
     }
     // 清风只在激活时建一次候选窗，之后反复隐藏和显示，并挂靠在当时的 Claude 主窗口上。主窗口重建时候选窗一并销毁，
     // 清风对普通窗口不会补建，服务端却仍把候选画给它，表现为能打字但没有候选框，完全退出 Claude 才恢复。
@@ -9627,12 +10310,14 @@ public static class ClaudeRemoteApp {
         uint pid;
         // 只对启用 ClearType 的远程 Claude 请求 CPU 栅格化，保留合成加速和系统缩放。
         const string lcd="--enable-lcd-text";
-        int hr=manager.ActivateApplication("__AUMID__",requestLcd ? lcd+" --disable-gpu-rasterization" : null,2,out pid); // AO_NOERRORUI
+        // Claude 默认不对外提供页面信息，读不到正在查看的聊天。basic 是开销最小的一档。
+        const string page="--force-renderer-accessibility=basic";
+        int hr=manager.ActivateApplication("__AUMID__",(requestLcd ? lcd+" --disable-gpu-rasterization " : "")+page,2,out pid); // AO_NOERRORUI
         if (hr<0 && requestLcd) {
             fontState+=" 仅用LCD参数重试";
-            hr=manager.ActivateApplication("__AUMID__",lcd,2,out pid);
+            hr=manager.ActivateApplication("__AUMID__",lcd+" "+page,2,out pid);
         }
-        if (hr<0 && requestLcd) {
+        if (hr<0) {
             requestLcd=false;
             fontState+=" 无参数重试";
             hr=manager.ActivateApplication("__AUMID__",null,2,out pid);
@@ -9675,6 +10360,12 @@ public static class ClaudeRemoteApp {
         try {
             if (WindowsIdentity.GetCurrent().User.Value!="__SID__") throw new UnauthorizedAccessException();
             MatchHostFonts();
+            // RemoteApp 会话没有 Explorer 的登录初始化：自行映射 Z 盘、启动剪贴板重定向，下载目录指向共享区并把会话 outputs 同步过去。
+            EnsureClipboard();
+            bool shared=EnsureShare();
+            if (shared) { AddNote("共享已连接"); PrepareOutput(); } else { AddNote("共享未连接"); }
+            StartShareWatcher(shared);
+            StartOutputSync();
             // RemoteApp 没有完整桌面。只在本会话缺少文本服务时尝试启动系统输入组件。
             try {
                 bool found=false;
@@ -9941,7 +10632,7 @@ function Show-ClaudeRemoteAppSession {
                 if ($pub.CS5Source -and [string]$ver -eq $Launcher) { "来宾启动器 $ver  与主机脚本一致  $mode" }
                 else { "来宾启动器 $ver  与主机脚本要求的 $Launcher 不一致，修复不会生效。请重新运行 10 → 2。" }
             } else { '来宾启动器不存在，请运行 10 → 2。' }
-            $names=@('LogonUI','userinit','explorer','rdpinit','rdpshell',"CS5-RemoteApp-$VmId",'Claude','ctfmon','wind_input')
+            $names=@('LogonUI','userinit','explorer','rdpinit','rdpshell',"CS5-RemoteApp-$VmId",'Claude','ctfmon','rdpclip','wind_input')
             $procs=@(Get-Process -Name $names -ErrorAction SilentlyContinue | Where-Object SessionId -gt 0)
             foreach ($group in @($procs | Group-Object SessionId)) {
                 $list=@($group.Group.ProcessName | Sort-Object -Unique) -replace '^CS5-RemoteApp-.*$','Claude启动器'
@@ -9951,6 +10642,8 @@ function Show-ClaudeRemoteAppSession {
             $validLast=$last -is [string] -and $last -match '\A[0-9A-Za-z :\-\u4e00-\u9fff]{1,240}\z'
             if ($validLast) { "启动器最近记录（来宾时间）  $last" }
             else { '未读到新版启动器记录。请确认已用新版 10 → 1 或 10 → 2 重新发布，并在双击后检查。' }
+            $chat=[string](Get-ItemProperty -LiteralPath 'HKCU:\Software\ClaudeSetup5' -Name ChatPage -ErrorAction SilentlyContinue).ChatPage
+            if ($chat -match '\A[^\x00-\x1f]{1,600}\z') { "当前聊天识别（来宾时间）  $chat" }
             $shells=@($procs | Where-Object ProcessName -eq 'rdpshell' | Select-Object -ExpandProperty SessionId)
             $apps=@($procs | Where-Object { $_.ProcessName -eq 'Claude' -and
                 $_.Path -match '\AC:\\Program Files\\WindowsApps\\Claude_[0-9.]+_(x64|arm64|x86|neutral)__pzs8sxrjxfjjc\\(app\\)?claude\.exe\z' })
@@ -9992,7 +10685,8 @@ function Show-ClaudeRemoteAppSession {
                         $proc.CreationDate -is [datetime] -and $proc.CreationDate.ToString('yyyy-MM-dd HH:mm:ss') -le $last.Substring(0,19)) {
                         $lcd=$proc.CommandLine -cmatch '(?:^|[\s"])--enable-lcd-text(?=[\s"]|$)'
                         $cpu=$proc.CommandLine -cmatch '(?:^|[\s"])--disable-gpu-rasterization(?=[\s"]|$)'
-                        "窗口进程启动于 $($proc.CreationDate.ToString('HH:mm:ss'))  检出启动参数  LCD 文字 $lcd  CPU 栅格化 $cpu"
+                        $page=$proc.CommandLine -cmatch '(?:^|[\s"])--force-renderer-accessibility=basic(?=[\s"]|$)'
+                        "窗口进程启动于 $($proc.CreationDate.ToString('HH:mm:ss'))  检出启动参数  LCD 文字 $lcd  CPU 栅格化 $cpu  聊天识别 $page"
                         if (!$cpu -and $last -match '复用当前会话窗口.*对比度') { '未检测到新绘图参数。请保存工作并完全退出虚拟机中的 Claude，再用快捷方式启动。' }
                     } else { '无法核实窗口进程的绘图参数。' }
                 }
@@ -10027,13 +10721,15 @@ function Show-ClaudeRemoteAppSession {
             Write-Info "已结束 $ended 个 Claude 进程。请重新双击桌面快捷方式。"
         }
     } finally { Remove-PSSession $s -ErrorAction SilentlyContinue }
+    $relay=[string][Microsoft.Win32.Registry]::GetValue('HKEY_CURRENT_USER\Software\ClaudeSetup5','ClipRelay','')
+    if ($relay) { Write-Info "本机文件送入虚拟机的最近结果  $relay" }
     if ($script:TranscriptPath) { Write-Info "本次会话检查日志  $script:TranscriptPath" }
 }
 
 # 本机输入框独立使用 Windows 输入法及本机词库，生命周期仅限本次 mstsc。
 function Show-ClaudeLocalIme([Diagnostics.Process]$ClientProcess) {
     if ($ClientProcess.HasExited -or $ClientProcess.ProcessName -ine 'mstsc') { return }
-    Add-Type -ReferencedAssemblies 'System.Windows.Forms.dll','System.Drawing.dll' -ErrorAction Stop -TypeDefinition @'
+    $imeSource=@'
 using System;
 using System.Diagnostics;
 using System.Drawing;
@@ -10049,6 +10745,16 @@ public sealed class ClaudeLocalIme : Form {
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h,out uint pid);
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h,StringBuilder name,int size);
     [DllImport("user32.dll")] static extern uint GetClipboardSequenceNumber();
+    [DllImport("user32.dll")] static extern bool IsClipboardFormatAvailable(uint format);
+    [DllImport("user32.dll")] static extern IntPtr GetClipboardOwner();
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern uint RegisterClipboardFormat(string name);
+    [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
+    [DllImport("user32.dll")] static extern IntPtr CallNextHookEx(IntPtr hook,int code,IntPtr wparam,IntPtr lparam);
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode)] static extern IntPtr GetModuleHandle(string name);
+    delegate IntPtr HookProc(int code,IntPtr wparam,IntPtr lparam);
+    [DllImport("user32.dll")] static extern IntPtr SetWindowsHookEx(int hook,HookProc proc,IntPtr module,uint thread);
+    [DllImport("user32.dll")] static extern bool UnhookWindowsHookEx(IntPtr hook);
+    [StructLayout(LayoutKind.Sequential)] struct KbdLlHook { public uint vkCode,scanCode,flags,time; public IntPtr extra; }
 
     delegate void WinEvent(IntPtr hook,uint ev,IntPtr h,int obj,int child,uint thread,uint time);
     [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint min,uint max,IntPtr module,WinEvent proc,uint pid,uint thread,uint flags);
@@ -10066,10 +10772,22 @@ public sealed class ClaudeLocalIme : Form {
     }
 
     readonly Process client;
-    readonly TextBox input=new TextBox();
+    readonly RichTextBox input=new RichTextBox();
     IntPtr target;
     bool registered,queued;
     uint pending;
+    int relayPhase;
+    int relayDeadline;
+    IntPtr relayTarget;
+    string relayTicket,relayName,relayError;
+    string stagedKey,stagedName;
+    bool relayPaste,relayTried,inApp;
+    volatile int relayGen;
+    volatile bool staging;
+    string[] relayItems,restoreItems;
+    int relayDoneAt,leftAt;
+    readonly HookProc keyHook;
+    string guestSeen;
     bool IsRail(IntPtr w) {
         uint pid;
         if (w==IntPtr.Zero || GetWindowThreadProcessId(w,out pid)==0 || pid!=client.Id || client.HasExited) return false;
@@ -10078,6 +10796,8 @@ public sealed class ClaudeLocalIme : Form {
     }
     ClaudeLocalIme(Process process) {
         client=process;
+        keyHook=new HookProc(KeyboardHook);
+        guestSeen=GuestMark(); // 启动前留下的旧清单不改动本机剪贴板。
         Text="Claude Desktop  ·  本机输入法";
         StartPosition=FormStartPosition.Manual;
         MinimizeBox=MaximizeBox=false;
@@ -10087,10 +10807,9 @@ public sealed class ClaudeLocalIme : Form {
         ClientSize=new Size(34*u,10*u);
         Padding=new Padding(u/2);
         input.Multiline=true;
-        input.AcceptsReturn=true;
-        input.ScrollBars=ScrollBars.Vertical;
+        input.ScrollBars=RichTextBoxScrollBars.Vertical;
         input.Dock=DockStyle.Fill;
-        input.MaxLength=0;
+        input.MaxLength=int.MaxValue;
         var paste=new Button { Text="粘贴到 Claude (Ctrl+Enter)",Dock=DockStyle.Right,Width=13*u };
         var help=new Label { Text="Win+空格 切换输入法  ·  Esc 取消\n粘贴将替换剪贴板内容，消息不会发送",Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft };
         var bar=new Panel { Dock=DockStyle.Bottom,Height=3*u,Padding=new Padding(0,u/3,0,0) };
@@ -10100,6 +10819,12 @@ public sealed class ClaudeLocalIme : Form {
         input.KeyDown+=delegate(object s,KeyEventArgs e) {
             if (e.KeyData==(Keys.Control|Keys.Enter)) { e.SuppressKeyPress=true; queued=true; }
             else if (e.KeyData==Keys.Escape) { e.SuppressKeyPress=true; CancelDraft(); }
+            else if (e.KeyData==(Keys.Control|Keys.V)) {
+                // 图片、截图和文件不经过文本控件，直接把本机剪贴板原样粘贴到 Claude。
+                bool media=false;
+                try { media=Clipboard.ContainsImage() || Clipboard.ContainsFileDropList(); } catch {}
+                if (media) { e.SuppressKeyPress=true; RelayMedia(); }
+            }
         };
         FormClosing+=delegate(object s,FormClosingEventArgs e) {
             if (e.CloseReason==CloseReason.UserClosing) { e.Cancel=true; CancelDraft(); }
@@ -10129,6 +10854,7 @@ public sealed class ClaudeLocalIme : Form {
         try {
             var data=new DataObject();
             data.SetText(input.Text,TextDataFormat.UnicodeText);
+            if (input.TextLength>0) { try { data.SetData(DataFormats.Rtf,input.Rtf); } catch {} }
             data.SetData("ExcludeClipboardContentFromMonitorProcessing",new System.IO.MemoryStream(new byte[4]));
             Clipboard.SetDataObject(data,true,3,40);
             pending=GetClipboardSequenceNumber();
@@ -10138,11 +10864,256 @@ public sealed class ClaudeLocalIme : Form {
         }
         Hide();
     }
+    // 图片：不经过文本控件，保持本机剪贴板内容，切回 Claude 后直接粘贴；文件：等送达确认后再粘贴。
+    void RelayMedia() {
+        if (GetForegroundWindow()!=Handle || pending!=0 || !IsRail(target)) return;
+        Hide();
+        if (!SetForegroundWindow(target)) return;
+        bool files=false;
+        try { files=!Clipboard.ContainsImage() && Clipboard.ContainsFileDropList(); } catch {}
+        if (files) { relayTarget=target; StartFileRelay(true); return; }
+        try { SendKeys.SendWait("^v"); } catch {}
+    }
+    // 低层键盘钩子：文件还没准备好时接管 Ctrl+V，进到来宾剪贴板后再补发；已就绪则放行，由来宾直接粘贴。
+    // 只处理本机真实按键（注入的 Ctrl+V 放行），其它按键和窗口一律不拦截。
+    IntPtr KeyboardHook(int code,IntPtr wparam,IntPtr lparam) {
+        try {
+            if (code>=0 && (wparam==(IntPtr)0x0100 || wparam==(IntPtr)0x0104)) { // WM_KEYDOWN / WM_SYSKEYDOWN
+                KbdLlHook k=(KbdLlHook)Marshal.PtrToStructure(lparam,typeof(KbdLlHook));
+                if (k.vkCode==0x56 && (k.flags&0x10)==0 && (GetAsyncKeyState(0x11)&0x8000)!=0 &&
+                    (GetAsyncKeyState(0x12)&0x8000)==0 && (GetAsyncKeyState(0x5B)&0x8000)==0 && (GetAsyncKeyState(0x5C)&0x8000)==0) {
+                    IntPtr w=GetForegroundWindow();
+                    if (relayPhase!=0 && IsRail(w)) { relayTarget=w; relayPaste=true; return (IntPtr)1; }
+                    bool ready=restoreItems!=null && Environment.TickCount-relayDoneAt<3000; // 刚就绪，回传可能还没到
+                    if (!ready && IsRail(w) && IsClipboardFormatAvailable(15) && !OwnedByClient()) { // CF_HDROP
+                        relayTarget=w;
+                        StartFileRelay(true);
+                        return (IntPtr)1;
+                    }
+                }
+            }
+        } catch {}
+        return CallNextHookEx(IntPtr.Zero,code,wparam,lparam);
+    }
+    // 本机剪贴板当前是否由本次 mstsc 提供（来宾回传的内容）。
+    bool OwnedByClient() {
+        uint pid;
+        IntPtr owner=GetClipboardOwner();
+        return owner!=IntPtr.Zero && GetWindowThreadProcessId(owner,out pid)!=0 && pid==client.Id;
+    }
+    // 切换到 Claude 窗口时，把本机复制的文件送进共享区，再写请求请来宾设为 CF_HDROP。此后 Ctrl+V 和右键粘贴都由来宾直接完成。
+    // 只在本机复制文件时不做任何事。paste 表示用户已按 Ctrl+V，就绪后补发一次。
+    void StartFileRelay(bool paste) {
+        ++relayGen;
+        relayPhase=1;
+        relayPaste=paste;
+        relayDeadline=Environment.TickCount+10000;
+        relayTicket=null; relayName=null; relayError=null; relayItems=null;
+    }
+    // error 为空表示已就绪。结果写入当前用户注册表，供 10 → 4 显示，不含文件名。
+    void EndRelay(string error) {
+        relayPhase=0;
+        ++relayGen; // 仍在复制的旧批次作废
+        relayDoneAt=leftAt=Environment.TickCount;
+        if (error!=null && relayPaste) System.Media.SystemSounds.Beep.Play();
+        Record((error ?? "已就绪")+(relayPaste ? "，由 Ctrl+V 触发" : ""));
+    }
+    static void Record(string text) {
+        try { Microsoft.Win32.Registry.SetValue(@"HKEY_CURRENT_USER\Software\ClaudeSetup5","ClipRelay",DateTime.Now.ToString("MM-dd HH:mm:ss")+"  "+text); } catch {}
+    }
+    void StepFileRelay() {
+        if (relayPhase==0) return;
+        if (Environment.TickCount-relayDeadline>=0) { EndRelay(relayPhase==2 ? "虚拟机没有回应" : (relayItems==null ? "读取本机剪贴板超时" : "复制文件超时")); return; }
+        if (!inApp) { EndRelay("未完成就离开了 Claude 窗口"); return; }
+        if (relayPhase==1) {
+            if (relayItems==null) {
+                try {
+                    var list=Clipboard.GetFileDropList();
+                    if (relayPhase!=1 || relayItems!=null) return; // 读取期间定时器已重入
+                    if (list==null || list.Count==0) { EndRelay("剪贴板中没有文件"); return; }
+                    var items=new string[list.Count];
+                    list.CopyTo(items,0);
+                    relayItems=items;
+                } catch { return; } // 剪贴板暂时被占用，下次再读
+                int gen=relayGen;
+                string[] source=relayItems;
+                long limit=relayPaste ? 2147483648L : 209715200L; // 未按 Ctrl+V 时只自动准备 200 MB 以内的文件
+                staging=true;
+                relayDeadline=Environment.TickCount+300000; // 大文件需要时间，离开 Claude 窗口即取消
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate { StageFiles(source,gen,limit); });
+                return;
+            }
+            // 不比较剪贴板序号：延迟生成的格式被读取时序号也会变化，会误判为已复制新内容。
+            if (staging) return; // 文件还在送进共享区
+            if (relayName==null) { EndRelay(relayError ?? "文件未能送入共享区"); return; }
+            try {
+                relayTicket=DateTime.UtcNow.Ticks.ToString();
+                string dir=@"__WORKSPACE__\Input\.clipboard";
+                string tmp=System.IO.Path.Combine(dir,".tmp-req-"+relayName);
+                System.IO.File.WriteAllText(tmp,relayTicket);
+                restoreItems=relayItems; // 来宾从此刻起可能回传剪贴板
+                System.IO.File.Copy(tmp,System.IO.Path.Combine(dir,relayName+".req"),true);
+                System.IO.File.Delete(tmp);
+                relayDeadline=Environment.TickCount+30000;
+                relayPhase=2;
+            } catch { EndRelay("无法写入共享区请求"); }
+            return;
+        }
+        bool ok=false;
+        try {
+            string ack=System.IO.Path.Combine(@"__WORKSPACE__\Input\.clipboard",relayName+".ack");
+            if (System.IO.File.Exists(ack)) ok=System.IO.File.ReadAllText(ack).Trim()==relayTicket;
+        } catch {}
+        if (!ok || (relayPaste && ModifierKeys!=Keys.None)) return; // 按键还没松开时稍等，不丢弃这次粘贴
+        bool paste=relayPaste && GetForegroundWindow()==relayTarget;
+        EndRelay(null); // SendWait 会处理定时器消息，先结束状态，避免重复粘贴
+        if (paste) { try { SendKeys.SendWait("^v"); } catch {} }
+    }
+    // 来宾设置 CF_HDROP 后，RDP 会把它回传成远程虚拟文件列表并顶掉本机剪贴板，本机应用就无法粘贴文件。
+    // 离开 Claude 窗口后 15 秒内，只要剪贴板由本次 mstsc 提供且内容是文件，就恢复成复制时的本机原始列表。
+    // 用户在本机另外复制了内容时，所有者已不是 mstsc，不会覆盖。
+    void RestoreHostClipboard() {
+        if (relayPhase!=0 || restoreItems==null) return;
+        if (inApp) { leftAt=Environment.TickCount; return; }
+        if (Environment.TickCount-leftAt>15000) { restoreItems=null; return; }
+        if (!OwnedByClient()) return;
+        uint desc=RegisterClipboardFormat("FileGroupDescriptorW");
+        if (!IsClipboardFormatAvailable(15) && (desc==0 || !IsClipboardFormatAvailable(desc))) return; // 不是文件，例如刚在来宾复制了文本
+        try {
+            var list=new System.Collections.Specialized.StringCollection();
+            list.AddRange(restoreItems);
+            var data=new DataObject();
+            data.SetFileDropList(list);
+            data.SetData("ExcludeClipboardContentFromMonitorProcessing",new System.IO.MemoryStream(new byte[4]));
+            Clipboard.SetDataObject(data,true,3,40);
+        } catch {} // 剪贴板被占用时下次再试
+    }
+    // 工作区内的文件直接使用原文件，不复制；其他文件复制到 Input\Clipboard。全部就绪后才写清单。
+    void StageFiles(string[] source,int gen,long limit) {
+        const string share=@"__WORKSPACE__\";
+        string name=DateTime.Now.ToString("yyyyMMdd-HHmmss-fff");
+        string dir=System.IO.Path.Combine(share+@"Input\Clipboard",name);
+        string manifest=share+@"Input\.clipboard";
+        try {
+            var items=new System.Collections.Generic.List<string>();
+            var key=new StringBuilder();
+            long size=0;
+            foreach (string p in source) {
+                if (String.IsNullOrEmpty(p) || !System.IO.File.Exists(p)) continue;
+                items.Add(p);
+                var info=new System.IO.FileInfo(p);
+                key.Append(p).Append('|').Append(info.Length).Append('|').Append(info.LastWriteTimeUtc.Ticks).Append('\n');
+                if (!p.StartsWith(share,StringComparison.OrdinalIgnoreCase)) size+=info.Length;
+            }
+            if (items.Count==0) throw new System.IO.IOException("没有可传送的文件，不支持文件夹");
+            if (items.Count>100) throw new System.IO.IOException("文件超过 100 个");
+            if (size>limit) throw new System.IO.IOException(limit<2147483648L ? "文件较大，等待按 Ctrl+V 传送" : "文件合计超过 2 GB");
+            if (key.ToString()==stagedKey && StagedIntact(share+@"Input\",stagedName)) { // 同一批文件再次切换时不重复复制
+                if (gen==relayGen) { relayName=stagedName; staging=false; }
+                return;
+            }
+            var rel=new System.Collections.Generic.List<string>();
+            foreach (string item in items) {
+                if (gen!=relayGen) throw new System.IO.IOException(); // 已取消
+                if (item.StartsWith(share,StringComparison.OrdinalIgnoreCase)) { rel.Add("/"+item.Substring(share.Length)); continue; }
+                string leaf=System.IO.Path.GetFileName(item);
+                System.IO.Directory.CreateDirectory(dir);
+                for (int n=2;System.IO.File.Exists(System.IO.Path.Combine(dir,leaf));n++)
+                    leaf=System.IO.Path.GetFileNameWithoutExtension(item)+" ("+n+")"+System.IO.Path.GetExtension(item);
+                System.IO.File.Copy(item,System.IO.Path.Combine(dir,leaf));
+                rel.Add(@"Clipboard\"+name+@"\"+leaf);
+            }
+            System.IO.Directory.CreateDirectory(manifest);
+            string tmp=System.IO.Path.Combine(manifest,".tmp-"+name);
+            System.IO.File.WriteAllLines(tmp,rel.ToArray(),new System.Text.UTF8Encoding(false));
+            System.IO.File.Move(tmp,System.IO.Path.Combine(manifest,name+".txt"));
+            if (gen==relayGen) { stagedName=name; stagedKey=key.ToString(); relayName=name; staging=false; }
+        } catch (Exception ex) {
+            try { if (System.IO.Directory.Exists(dir)) System.IO.Directory.Delete(dir,true); } catch {}
+            if (gen==relayGen) { relayError=ex is System.IO.IOException && ex.InnerException==null && ex.Message.IndexOf(':')<0 ? ex.Message : "复制文件失败 "+ex.GetType().Name; staging=false; }
+        }
+    }
+    static bool StagedIntact(string input,string name) {
+        try {
+            foreach (string line in System.IO.File.ReadAllLines(System.IO.Path.Combine(input+".clipboard",name+".txt")))
+                if (line[0]!='/' && !System.IO.File.Exists(input+line)) return false;
+            return true;
+        } catch { return false; }
+    }
+    // 每次连接时清理本功能 7 天前的中转副本和清单。只处理本程序命名的项目，7 天内改动过的副本保留。
+    static void CleanOldRelay() {
+        DateTime limit=DateTime.Now.AddDays(-7);
+        foreach (string sub in new string[]{"Clipboard","ClipboardGuest",".clipboard",".clipboard-guest"}) {
+            try {
+                var root=new System.IO.DirectoryInfo(System.IO.Path.Combine(@"__WORKSPACE__\Input",sub));
+                if (!root.Exists) continue;
+                var old=root.GetFileSystemInfos();
+                Array.Sort(old,delegate(System.IO.FileSystemInfo a,System.IO.FileSystemInfo b) { return String.CompareOrdinal(a.Name,b.Name); }); // 从旧到新，避免旧清单短暂成为最新
+                foreach (var item in old) {
+                    try {
+                        DateTime made;
+                        if (!System.Text.RegularExpressions.Regex.IsMatch(item.Name,@"\A\d{8}-\d{6}-\d+(\.(txt|req|ack))?\z") || (item.Attributes&System.IO.FileAttributes.ReparsePoint)!=0 ||
+                            !DateTime.TryParseExact(item.Name.Substring(0,15),"yyyyMMdd-HHmmss",System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.None,out made) || made>=limit) continue;
+                        var dir=item as System.IO.DirectoryInfo;
+                        if (dir==null) { if (sub[0]=='.') item.Delete(); continue; }
+                        if (sub[0]=='.') continue;
+                        bool used=false;
+                        foreach (var f in dir.GetFiles("*",System.IO.SearchOption.AllDirectories)) if (f.LastWriteTime>=limit) { used=true; break; }
+                        if (!used) dir.Delete(true);
+                    } catch {}
+                }
+            } catch {}
+        }
+    }
+    // 来宾写出的最新文件清单（路径|时间）。没有清单返回空串。
+    string GuestMark() {
+        try {
+            string dir=@"__WORKSPACE__\Input\.clipboard-guest";
+            if (!System.IO.Directory.Exists(dir)) return "";
+            string best=null; long ticks=0;
+            foreach (string f in System.IO.Directory.GetFiles(dir,"*.txt")) {
+                long t=System.IO.File.GetLastWriteTimeUtc(f).Ticks;
+                if (best==null || t>ticks) { best=f; ticks=t; }
+            }
+            return best==null ? "" : best+"|"+ticks.ToString();
+        } catch { return ""; }
+    }
+    // 来宾复制的文件经共享区 Input\ClipboardGuest 转成主机剪贴板里的真实文件（CF_HDROP），本机任何应用都能粘贴。
+    void PickupGuestFiles() {
+        try {
+            string mark=GuestMark();
+            if (mark.Length==0 || mark==guestSeen) return;
+            string file=mark.Substring(0,mark.LastIndexOf('|'));
+            var list=new System.Collections.Specialized.StringCollection();
+            foreach (string line in System.IO.File.ReadAllLines(file)) {
+                string rel=line.Trim();
+                if (rel.Length==0 || rel.IndexOf("..",StringComparison.Ordinal)>=0 || rel.IndexOf(':')>=0 || rel.StartsWith("\\",StringComparison.Ordinal)) continue;
+                string path=System.IO.Path.Combine(@"__WORKSPACE__",rel);
+                if (System.IO.File.Exists(path)) list.Add(path);
+            }
+            guestSeen=mark;
+            if (list.Count==0) return;
+            var data=new DataObject();
+            data.SetFileDropList(list);
+            data.SetData("ExcludeClipboardContentFromMonitorProcessing",new System.IO.MemoryStream(new byte[4]));
+            Clipboard.SetDataObject(data,true,3,40);
+        } catch {}
+    }
     void Tick(object sender,EventArgs e) {
         if (client.HasExited) { Application.ExitThread(); return; }
+        PickupGuestFiles();
         HideBar(FindWindowEx(IntPtr.Zero,IntPtr.Zero,null,"TF_FloatingLangBar_WndTitle"));
         IntPtr w=GetForegroundWindow();
         bool rail=IsRail(w);
+        bool before=inApp;
+        if (w!=IntPtr.Zero) inApp=rail; // 切换窗口的瞬间可能没有前台窗口，保持原状态
+        if (inApp && !before) { relayTried=false; if (!OwnedByClient()) restoreItems=null; }
+        if (rail && relayPhase==0 && !relayTried && restoreItems==null && IsClipboardFormatAvailable(15) && !OwnedByClient()) {
+            relayTried=true; relayTarget=w;
+            StartFileRelay(false);
+        }
+        StepFileRelay();
+        RestoreHostClipboard();
         // 只在该连接的 RemoteApp 窗口位于前台时申请快捷键，不监听其他按键。
         if (rail && !registered) registered=RegisterHotKey(Handle,1,0x4003,(uint)Keys.I) || RegisterHotKey(Handle,1,0x4003,(uint)Keys.F8);
         if (!rail && registered) { UnregisterHotKey(Handle,1); registered=false; }
@@ -10164,16 +11135,21 @@ public sealed class ClaudeLocalIme : Form {
     public static void Run(Process p) {
         using (var form=new ClaudeLocalIme(p))
         using (var timer=new Timer { Interval=200 }) {
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate { CleanOldRelay(); });
+            Record("正在值守");
             timer.Tick+=form.Tick;
             timer.Start();
             WinEvent shown=delegate(IntPtr hook,uint ev,IntPtr h,int obj,int child,uint thread,uint time) { if (obj==0 && child==0) form.HideBar(h); };
             IntPtr watch=SetWinEventHook(0x8002,0x8002,IntPtr.Zero,shown,(uint)p.Id,0,0); // EVENT_OBJECT_SHOW
+            IntPtr keys=SetWindowsHookEx(13,form.keyHook,GetModuleHandle(null),0); // WH_KEYBOARD_LL
             try { Application.Run(); }
-            finally { if (watch!=IntPtr.Zero) UnhookWinEvent(watch); GC.KeepAlive(shown); if (form.registered && form.IsHandleCreated) UnregisterHotKey(form.Handle,1); }
+            finally { if (keys!=IntPtr.Zero) UnhookWindowsHookEx(keys); if (watch!=IntPtr.Zero) UnhookWinEvent(watch); GC.KeepAlive(shown); if (form.registered && form.IsHandleCreated) UnregisterHotKey(form.Handle,1); }
         }
     }
 }
 '@
+    $imeSource=$imeSource.Replace('__WORKSPACE__',$Workspace)
+    Add-Type -ReferencedAssemblies 'System.Windows.Forms.dll','System.Drawing.dll' -ErrorAction Stop -TypeDefinition $imeSource
     [ClaudeLocalIme]::Run($ClientProcess)
 }
 
@@ -10466,7 +11442,8 @@ function Get-ClaudeLatestUrl {
     return "https://claude.ai/api/desktop/win32/$arch/offline/latest/redirect"
 }
 function Get-ClaudeLatest {
-    $url=Get-ClaudeLatestUrl
+    # 官方说明：claude.ai 可能对脚本返回 403，脚本应改用 api.anthropic.com。浏览器手动下载仍用原地址。
+    $url=(Get-ClaudeLatestUrl).Replace('https://claude.ai/','https://api.anthropic.com/')
     $proxy=$null
     $reply=$null
     try { $reply=Open-ClaudeUrl $url $null -HeadOnly }
@@ -10623,6 +11600,8 @@ function Invoke-ClaudeUpdate {
             $doGuest=$guestVersion -and $guestVersion -lt $latest.Version
             if (!$native -and !$guestVersion) { Write-Info '没有找到可更新的 Claude Desktop。首次安装请用 1 → 2（虚拟机）或 1 → 3（本机）。'; return }
             if ($doNative -or $doGuest) {
+                $where=if ($doNative -and $doGuest) { '本机和虚拟机' } elseif ($doNative) { '本机' } else { '虚拟机' }
+                if ((Read-Host "$where 可更新到 $($latest.Version)，请先保存 Claude 中的工作。1 自动下载并安装 / 0 取消") -cne '1') { Write-Info '已取消，未做更改。'; return }
                 $file=$null
                 try { $file=Save-ClaudePackage $latest }
                 catch { Write-Note "自动下载未完成。$($_.Exception.Message)"; $failed+='下载' }
