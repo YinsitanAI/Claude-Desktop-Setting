@@ -1,5 +1,5 @@
 ﻿<#
-ClaudeSetup.ps1 5.19.61 | Claude Desktop 本机与 Hyper-V 部署 | Windows PowerShell 5.1 x64
+ClaudeSetup.ps1 5.19.63 | Claude Desktop 本机与 Hyper-V 部署 | Windows PowerShell 5.1 x64
 提示“禁止运行脚本”时，请双击同目录的 ClaudeSetup.cmd 启动，不更改系统执行策略。
 用日常登录账户以管理员身份运行。脚本放在共享区外，安装需官方 MSIX，测试需同目录原版 test_gateway.py 2.3。
 虚拟机：1 → 1 用 Windows 11 x64 ISO 安装并绑定账户，正常关机后选 1 → 2 部署 Claude。
@@ -14,7 +14,7 @@ ClaudeSetup.ps1 5.19.61 | Claude Desktop 本机与 Hyper-V 部署 | Windows Powe
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('Menu', 'Install', 'SetupGateway', 'CheckGatewayConfig', 'EnableCowork', 'HyperV', 'DeployA', 'AutoWin11', 'Win11Credential', 'TestGateway', 'NativeSettings', 'GuestStart', 'GuestMap', 'GuestDisconnect', 'GuestCheck', 'GuestMcp', 'GuestMcpCheck', 'GuestMcpCheckUI', 'GuestSetupMenu', 'GuestTestMenu', 'GuestCowork', 'GuestUninstall', 'CoworkUI', 'GuestBind', 'GuestBindAuto', 'Status', 'Uninstall', 'Shortcut', 'OpenVMClaude', 'GuestFocus', 'OpenRemoteApp', 'BootRemoteApp', 'PublishRemoteApp')]
+    [ValidateSet('Menu', 'Install', 'SetupGateway', 'CheckGatewayConfig', 'EnableCowork', 'HyperV', 'DeployA', 'AutoWin11', 'Win11Credential', 'TestGateway', 'NativeSettings', 'GuestStart', 'GuestMap', 'GuestDisconnect', 'GuestCheck', 'GuestMcp', 'GuestMcpCheck', 'GuestMcpCheckUI', 'GuestSkill', 'GuestSkillFull', 'GuestSkillCheck', 'GuestSetupMenu', 'GuestTestMenu', 'GuestCowork', 'GuestUninstall', 'CoworkUI', 'GuestBind', 'GuestBindAuto', 'Status', 'Uninstall', 'Shortcut', 'OpenVMClaude', 'GuestFocus', 'OpenRemoteApp', 'BootRemoteApp', 'PublishRemoteApp')]
     [string]$Action = 'Menu',
 
     # 安装：离线包路径（相对路径按脚本文件夹解析）；不填时自动找脚本文件夹里版本最高、架构匹配的 .msix
@@ -43,7 +43,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$script:SetupVersion = '5.19.61'
+$script:SetupVersion = '5.19.63'
 # 来宾 RemoteApp 启动器版本。变化后，桌面快捷方式首次启动会请求一次 UAC 并自动同步。
 $script:LauncherVersion = '5.19.47.0'
 $BoundArgs    = $PSBoundParameters
@@ -8886,11 +8886,11 @@ function Get-GuestClaudeConfigFile {
     return $null
 }
 # 12。仅虚拟机部署模式：主机经 PowerShell Direct 在来宾内执行 Windows-MCP 动作并返回来宾的输出。
-function Invoke-GuestMcpAction([ValidateSet('GuestMcp','GuestMcpCheck')][string]$GuestAction,[switch]$StopClaude) {
+function Invoke-GuestMcpAction([ValidateSet('GuestMcp','GuestMcpCheck','GuestSkill','GuestSkillFull','GuestSkillCheck')][string]$GuestAction,[switch]$StopClaude) {
     if ($Guest) { throw '请在主机菜单选择 12。' }
     try { Import-Module Hyper-V -ErrorAction Stop } catch { throw '此项仅用于虚拟机部署模式：本机没有可用的 Hyper-V。' }
     $vm = Get-ManagedVM -SkipMedia
-    if ($vm.State -ne 'Running') { throw '请先用 5 → 7 启动虚拟机并登录桌面，再运行 12。' }
+    if ($vm.State -ne 'Running') { throw '请先用 5 → 7 启动虚拟机并登录桌面，再重试。' }
     $s = $null
     try {
         $s = Open-GuestSession $vm
@@ -8921,7 +8921,7 @@ function Invoke-GuestMcpAction([ValidateSet('GuestMcp','GuestMcpCheck')][string]
 function Write-GuestMcpReply($Reply) {
     foreach ($x in @($Reply)) {
         $t = ([string]$x).Trim()
-        if (!$t -or $t -match '^CS5-MCP-(OK|ON|OFF|FAIL)$') { continue }
+        if (!$t -or $t -match '^CS5-(?:MCP|SKILL)-(OK|ON|OFF|FAIL)$') { continue }
         Write-Info $t
     }
 }
@@ -9159,6 +9159,795 @@ function Test-GuestWindowsMcpInGuest {
     if (!$ok) { return 'CS5-MCP-FAIL' }
     Write-Ok '检测通过。若 Claude 正在运行，可在 设置 → 插件 中看到 desktop-commander 与 windows-mcp。'
     return 'CS5-MCP-OK'
+}
+# 11。主菜单入口：向虚拟机里的 Claude Desktop 安装扩展 skill。以后新增的 skill 在这里追加编号。
+function Invoke-SkillMenu {
+    Write-Step '扩展skill虚拟机安装'
+    Write-Info '1  安装测试科研Nature绘图skill（AgentFigureGallery）'
+    Write-Info '0  返回'
+    switch (([string](Read-Host '选择编号')).Trim()) {
+        '1' { Invoke-FigureSkillMenu }
+        '0' { }
+        ''  { }
+        default { Write-Note '没有这个选项。' }
+    }
+}
+# 11 → 1。
+function Invoke-FigureSkillMenu {
+    Write-Step '科研Nature绘图skill（虚拟机 ClaudeDesk）'
+    Write-Info '1  安装 / 更新完整图库版（16,414 张参考图），并运行完整功能测试'
+    Write-Info '2  只运行完整功能测试'
+    Write-Info '3  安装 / 更新精选图库版（284 张参考图，占用空间小）'
+    Write-Info '0  返回'
+    $act=switch (([string](Read-Host '选择编号')).Trim()) {
+        '1' { 'GuestSkillFull' }
+        '2' { 'GuestSkillCheck' }
+        '3' { 'GuestSkill' }
+        '0' { '' }
+        ''  { '' }
+        default { Write-Note '没有这个选项。'; '' }
+    }
+    if (!$act) { return }
+    if ($act -eq 'GuestSkillFull') { Write-Note '第一次安装共下载约 2 GB，虚拟机 C 盘需要 8 GB 可用空间。中断后重新选择会接着下载。请保持窗口打开，明细在完成后一次显示。' }
+    elseif ($act -eq 'GuestSkill') { Write-Note '第一次安装要下载约 86 MB 的图库和 Python 绘图组件，可能需要几分钟。明细在完成后一次显示。' }
+    else { Write-Info '测试约需一分钟，不调用模型，不产生费用。' }
+    $reply=@(Invoke-GuestMcpAction $act)
+    Write-GuestMcpReply $reply
+    if ($reply -ccontains 'CS5-SKILL-OFF') { Write-Note '虚拟机里还没有安装这个 skill。请选择 11 → 1 → 1（完整图库）或 11 → 1 → 3（精选图库）安装。'; return }
+    if ($reply -cnotcontains 'CS5-SKILL-OK') { Write-Note '测试未通过，请查看上方标为 [失败] 的项目。'; return }
+    Write-Ok '科研Nature绘图skill 已安装，完整功能测试通过。'
+    Write-Next '在虚拟机里完全退出并重新打开 Claude，新建 Cowork 任务，选择 Z:\Projects 下的项目文件夹，发送下面这句话，确认 Claude 能实际使用它：'
+    Write-Info '使用 agent-figure-gallery skill，先运行 selftest，通过后用模拟数据画一张 Nature 风格四联图，把 PNG、PDF 和绘图脚本保存到当前文件夹。'
+}
+# 11 → 1 来宾侧。上游代码固定到一个提交，下载后核对 SHA-256。插件版本变化时，Claude 会在下次启动时重新同步。
+$script:FigureSkill=@{
+    Commit ='167a76a9a07dec5c1942b4c77f3c474225221c04'
+    Sha256 ='4005b8b8777d45f2c29362ccf25d572a12f3a08e21c768c7c66b78fb53c30dbf'
+    Version='0.2.0-167a76a9-r2'
+    Plugin ='C:\Program Files\Claude\org-plugins\agent-figure-gallery'
+}
+# 运行原生命令。PowerShell 5.1 在 Stop 下会把 stderr 当成终止错误，这里临时改为 Continue。
+function Invoke-FigureNative([string]$Exe,[string[]]$ArgList,[string]$What) {
+    $oldEap=$ErrorActionPreference
+    try {
+        $ErrorActionPreference='Continue'
+        $ProgressPreference='Continue' # 进度条会实时传回主机窗口
+        $text=@(& $Exe @ArgList 2>&1 | ForEach-Object {
+            if ([string]$_ -match '^PROGRESS (\d+) (.+)$') { Write-Progress -Activity 'AgentFigureGallery' -Status $Matches[2] -PercentComplete ([int]$Matches[1]) }
+            else { [string]$_ }
+        })
+        $code=$LASTEXITCODE
+    } finally { $ErrorActionPreference=$oldEap; Write-Progress -Activity 'AgentFigureGallery' -Completed }
+    if ($code -ne 0) { throw "$What 失败（退出码 $code）。$(@($text | Select-Object -Last 6) -join ' ')" }
+}
+# 测试用的独立 Python 环境，不改动已有的 Python。Cowork 使用自己沙箱里的 Python，与它无关。
+function Get-FigurePython {
+    $dir='C:\ProgramData\ClaudeSetup5\afg-venv'
+    $exe=Join-Path $dir 'Scripts\python.exe'
+    $probe=@('-c','import PIL, matplotlib')
+    if (Test-Path -LiteralPath $exe -PathType Leaf) {
+        try { Invoke-FigureNative $exe $probe '检查绘图组件'; return $exe } catch { Write-Info '绘图组件不完整，正在重建。' }
+    }
+    $py=Find-Python
+    if (!$py) { $py=Install-GuestPython }
+    if ($py.Version -lt [version]'3.10') { throw "这个 skill 需要 Python 3.10 或更高版本，虚拟机里是 $($py.Version)。请更新后重试。" }
+    Assert-PlainPath $dir
+    Write-Info '正在安装 Python 绘图组件（Pillow、matplotlib）。'
+    Invoke-FigureNative $py.Exe (@($py.Args)+@('-m','venv','--clear',$dir)) '创建 Python 环境'
+    Invoke-FigureNative $exe @('-m','pip','install','--disable-pip-version-check','--quiet','Pillow>=10.1','matplotlib>=3.8') '安装绘图组件（需要虚拟机能访问 pypi.org）'
+    Invoke-FigureNative $exe $probe '检查绘图组件'
+    return $exe
+}
+# 运行 afg.py selftest 并显示每一项，全部通过时返回 $true。
+function Invoke-FigureSelfTest([string]$Python,[string]$SkillDir) {
+    $out=Join-Path $LogDir 'AgentFigureGallery-Test'
+    $result=Join-Path $out 'result.txt'
+    if (Test-Path -LiteralPath $result) { [IO.File]::Delete($result) }
+    $why=''
+    try { Invoke-FigureNative $Python @((Join-Path $SkillDir 'afg.py'),'selftest',$out) '功能测试' } catch { $why=$_.Exception.Message }
+    if (!(Test-Path -LiteralPath $result -PathType Leaf)) { Write-Note "测试没有返回结果。$why"; return $false }
+    $lines=@([IO.File]::ReadAllLines($result))
+    foreach ($l in $lines) { if ($l.StartsWith('[通过]')) { Write-Ok $l } elseif ($l.StartsWith('[失败]')) { Write-Note $l } }
+    Write-Info "示例图和绘图脚本（虚拟机内） $out"
+    return ($lines -ccontains 'AFG-SELFTEST-OK')
+}
+function Install-GuestFigureSkill([switch]$Full) {
+    if (!$Guest) { throw '仅用于来宾。' }
+    $skill=$script:FigureSkill
+    $version=if ($Full) { $skill.Version+'-full' } else { $skill.Version }
+    $tools='C:\ProgramData\ClaudeSetup5'
+    $org=Split-Path -Path $skill.Plugin -Parent
+    Assert-PlainPath $tools
+    Assert-PlainPath $skill.Plugin
+    $cache=Join-Path $tools 'afg-library' # 完整图库的下载目录，安装成功后删除，中断时用于续传
+    if ($Full) {
+        Assert-PlainPath $cache
+        if ([IO.DriveInfo]::new('C').AvailableFreeSpace -lt 8GB) { throw "虚拟机 C 盘只剩 $(Format-GB ([IO.DriveInfo]::new('C').AvailableFreeSpace))，安装完整图库需要 8 GB。" }
+    }
+    $python=Get-FigurePython
+    $utf8=[Text.UTF8Encoding]::new($false)
+    $id=[guid]::NewGuid().ToString('N')
+    $zip=Join-Path $tools "afg-$id.zip"
+    $stage="C:\Program Files\Claude\afg-$id" # 组好并测试通过后，才放进 org-plugins。
+    $dir=Join-Path $stage 'skills\agent-figure-gallery'
+    try {
+        Write-Info '正在下载 AgentFigureGallery 0.2.0（约 86 MB）。'
+        $ProgressPreference='SilentlyContinue'
+        $tls=[Net.ServicePointManager]::SecurityProtocol
+        try {
+            [Net.ServicePointManager]::SecurityProtocol=$tls -bor [Net.SecurityProtocolType]::Tls12
+            Invoke-WebRequest -UseBasicParsing -Uri "https://codeload.github.com/Dsadd4/AgentFigureGallery/zip/$($skill.Commit)" -OutFile $zip -TimeoutSec 900 -ErrorAction Stop
+        } catch { throw "下载 AgentFigureGallery 失败，请检查来宾网络或代理后重试。$($_.Exception.Message)" }
+        finally { [Net.ServicePointManager]::SecurityProtocol=$tls }
+        if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ine $skill.Sha256) { throw 'AgentFigureGallery 压缩包 SHA-256 校验失败，未安装。' }
+        Write-Ok '下载完成，SHA-256 校验通过。'
+
+        [void][IO.Directory]::CreateDirectory($dir)
+        [void][IO.Directory]::CreateDirectory((Join-Path $stage '.claude-plugin'))
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $pack=[IO.Compression.ZipFile]::OpenRead($zip)
+        try {
+            $reader=[IO.StreamReader]::new($pack.GetEntry("AgentFigureGallery-$($skill.Commit)/skills/agent-figure-gallery/SKILL.md").Open(),$utf8)
+            try { $text=$reader.ReadToEnd().Replace("`r`n","`n") } finally { $reader.Dispose() }
+        } finally { $pack.Dispose() }
+        # 上游说明保持原文，只补充触发词，并在前面加上 Claude Desktop 中的运行方式。
+        $mark="`n## Core Rule`n"
+        $tail='so figure aesthetics continuously improve.'
+        if ($text.IndexOf($mark) -lt 0 -or $text.IndexOf($tail) -lt 0) { throw '上游 SKILL.md 格式与预期不符，未安装。' }
+        $text=$text.Replace($tail,$tail+' Use for 科研绘图, 论文配图, Nature 风格图, publication-ready figures and any scatter, line, bar, box, heatmap, UMAP, spatial, microscopy or multi-panel scientific plot.')
+        $text=$text.Replace($mark,"`n"+(Get-FigureSkillGuide)+"`n"+$mark)
+        [IO.File]::WriteAllText((Join-Path $dir 'SKILL.md'),$text,$utf8)
+        [IO.File]::WriteAllText((Join-Path $dir 'afg.py'),(Get-FigureSkillRunner)+"`n",$utf8)
+        [IO.File]::WriteAllText((Join-Path $dir 'VERSION'),$version,$utf8)
+        $json=ConvertTo-Json -InputObject ([ordered]@{name='agent-figure-gallery';version='0.2.0';description='AgentFigureGallery: Nature-style scientific figure references and taste memory';installationPreference='required'})
+        [IO.File]::WriteAllText((Join-Path $stage '.claude-plugin\plugin.json'),$json,$utf8)
+        [IO.File]::WriteAllText((Join-Path $stage 'version.json'),(ConvertTo-Json -InputObject ([ordered]@{version=$version})),$utf8)
+        Invoke-FigureNative $python @((Join-Path $dir 'afg.py'),'pack',$zip,(Join-Path $dir 'kb.zip')) '整理图库'
+        if ($Full) {
+            $have=Join-Path $skill.Plugin 'skills\agent-figure-gallery\library'
+            if ((Test-Path -LiteralPath (Join-Path $have 'library.json') -PathType Leaf) -and @(Get-ChildItem -LiteralPath $have -Filter '*.zip' -File).Count -eq 11) {
+                Write-Info '已有完整图库，直接沿用，不重复下载。'
+                [void][IO.Directory]::CreateDirectory((Join-Path $dir 'library'))
+                foreach ($f in @(Get-ChildItem -LiteralPath $have -File)) { [IO.File]::Copy($f.FullName,(Join-Path $dir "library\$($f.Name)")) }
+            } else {
+                Invoke-FigureNative $python @((Join-Path $dir 'afg.py'),'library-download',$cache) '下载完整图库（已下载的部分会保留，重新选择可续传）'
+                Write-Ok '完整图库 11 个压缩包下载完成，SHA-256 全部校验通过。'
+                Invoke-FigureNative $python @((Join-Path $dir 'afg.py'),'library-build',$cache) '整理完整图库'
+            }
+        }
+
+        Write-Info '正在运行完整功能测试。'
+        if (!(Invoke-FigureSelfTest $python $dir)) { Write-Note '测试未通过，没有安装，原有版本保持不变。'; return 'CS5-SKILL-FAIL' }
+        [void][IO.Directory]::CreateDirectory($org)
+        if (Test-Path -LiteralPath $skill.Plugin) {
+            try { [IO.Directory]::Delete($skill.Plugin,$true) }
+            catch { throw "旧版本正在使用，无法替换。请完全退出虚拟机里的 Claude 后重试。$($_.Exception.Message)" }
+        }
+        [IO.Directory]::Move($stage,$skill.Plugin)
+        if ($Full -and (Test-Path -LiteralPath $cache)) { Remove-Item -LiteralPath $cache -Recurse -Force -ErrorAction SilentlyContinue }
+        Write-Ok "已安装到 $($skill.Plugin)"
+        return 'CS5-SKILL-OK'
+    } finally {
+        if ([IO.File]::Exists($zip)) { [IO.File]::Delete($zip) }
+        if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+}
+# 11 → 1 → 2 来宾侧。核对插件文件，再运行完整功能测试，并查看 Claude 是否已经同步。
+function Test-GuestFigureSkill {
+    if (!$Guest) { throw '仅用于来宾。' }
+    $skill=$script:FigureSkill
+    $dir=Join-Path $skill.Plugin 'skills\agent-figure-gallery'
+    if (!(Test-Path -LiteralPath $dir -PathType Container)) { return 'CS5-SKILL-OFF' }
+    foreach ($f in '.claude-plugin\plugin.json','version.json','skills\agent-figure-gallery\SKILL.md','skills\agent-figure-gallery\afg.py','skills\agent-figure-gallery\kb.zip') {
+        if (!(Test-Path -LiteralPath (Join-Path $skill.Plugin $f) -PathType Leaf)) { Write-Note "[失败] 插件缺少 $f，请选择 11 → 1 重新安装。"; return 'CS5-SKILL-FAIL' }
+    }
+    $installed=(ConvertFrom-Json -InputObject ([IO.File]::ReadAllText((Join-Path $skill.Plugin 'version.json')))).version
+    if ($installed -cnotin $skill.Version,($skill.Version+'-full')) { Write-Note "已安装 $installed，脚本自带 $($skill.Version)。可选择 11 → 1 更新。" }
+    else { Write-Ok "插件文件完整，版本 $installed" }
+    if (!(Invoke-FigureSelfTest (Get-FigurePython) $dir)) { return 'CS5-SKILL-FAIL' }
+    # 仅供参考：不同版本的 Claude 可能直接读取 org-plugins，不一定留有副本。
+    $copy=$null
+    foreach ($root in (Join-Path $env:LOCALAPPDATA $ClaudeProfile),(Join-Path $PkgDataDir "LocalCache\Local\$ClaudeProfile"),(Join-Path $env:APPDATA $ClaudeProfile),(Join-Path $PkgDataDir "LocalCache\Roaming\$ClaudeProfile")) {
+        if (!$copy -and (Test-Path -LiteralPath $root -PathType Container)) { $copy=Get-ChildItem -LiteralPath $root -Recurse -Filter 'afg.py' -File -ErrorAction SilentlyContinue | Select-Object -First 1 }
+    }
+    if ($copy) { Write-Ok 'Claude 已同步这个插件。' } else { Write-Info '没有找到 Claude 同步的副本。安装后还没有重新打开 Claude 时，这是正常的。' }
+    return 'CS5-SKILL-OK'
+}
+# 写进 SKILL.md 的 Claude Desktop 运行说明。
+function Get-FigureSkillGuide {
+    return (@'
+## Running inside Claude Desktop (read this first, it overrides the commands below)
+
+This copy is packaged as a Claude Desktop plugin. The `agentfiguregallery` command is not on PATH. Use the bundled entry point instead:
+
+1. `cd` into the project folder the user selected. Sessions and taste memory are saved there in `.agentfiguregallery/`, so they survive new chats. Never write into the plugin folder; it is read-only.
+2. Locate the entry point in Bash:
+   ```bash
+   AFG="${CLAUDE_SKILL_DIR}/afg.py"
+   [ -f "$AFG" ] || AFG=$(find /sessions /root /home /mnt "$HOME" -path '*/skills/agent-figure-gallery/afg.py' 2>/dev/null | head -1)
+   python3 "$AFG" doctor
+   ```
+3. Replace every `agentfiguregallery <command>` below with `python3 "$AFG" <command>`. If Pillow or matplotlib is missing, run `python3 -m pip install --user Pillow matplotlib` (add `--break-system-packages` if pip asks for it).
+4. Read the style guide from `.agentfiguregallery/profile/LIVING_STYLE_GUIDE.md`, not from the home folder.
+5. The browser gallery (`--serve`, `--open`) cannot be reached from the user's desktop. Do this instead:
+   ```bash
+   python3 "$AFG" gallery --plot-type <plot_type> --task "<user task>" --limit 12 --session-id <name>
+   python3 "$AFG" sheet --session <name>
+   ```
+   View the printed `candidates_N.png` under `.agentfiguregallery/outputs/`, show it to the user, and ask which IDs (for example `E01`) they like, select or reject. If the user wants no interaction, choose yourself and say which IDs you used and why.
+6. `bundle` also copies the selected previews into `export_bundle/previews/`. Look at them before writing plotting code.
+7. Save final figures in the project folder as PNG (300 dpi or higher) plus an editable PDF or SVG, together with the plotting script. Learn style only; never copy a reference figure or its data, and never invent the user's data.
+8. `doctor` prints `candidate_total`: about 16,400 means the full library is installed, 284 means the curated pack. With the full library, the folder printed as `root:` also contains `PLOT_TYPE_PLAYBOOK.md`, `PLOT_TYPE_DESIGN_CARDS.md` and runnable `templates/<plot_type>_nature_template.py`; read the ones for the current plot type. Previews are unpacked on demand, so use `sheet` or `bundle` to view them instead of browsing folders. `setup`, `assets` and `install-skill` are disabled here.
+9. To check the installation, run `python3 "$AFG" selftest`. It ends with `AFG-SELFTEST-OK` when everything works.
+'@).Replace("`r`n","`n")
+}
+# 随插件安装的运行入口 afg.py，也包含完整功能测试。
+function Get-FigureSkillRunner {
+    return (@'
+# -*- coding: utf-8 -*-
+"""AgentFigureGallery 在 Claude Desktop 中的运行入口（由 ClaudeSetup 生成，上游代码未修改）。
+
+插件目录是只读的，上游程序却要把会话写在自己的目录里。这里把图库包解到临时目录运行，
+会话和审美记忆保存到当前项目的 .agentfiguregallery，换会话后仍可继续使用。
+完整图库约 1.9 GB，图片留在 library 的压缩包里，用到哪张才取出哪张。
+另加两个命令：sheet 生成候选图总览，代替沙箱里打不开的网页图库；selftest 做完整功能测试。
+"""
+import hashlib, io, json, os, re, shutil, subprocess, sys, tempfile, time, uuid, zipfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+KB = HERE / "kb.zip"
+LIB = HERE / "library"  # 完整图库，安装完整版时才有
+FULL = (LIB / "library.json").exists()
+_ZIPS, _INDEX = {}, {}
+
+
+def prepare():
+    if sys.version_info < (3, 10):
+        sys.exit("需要 Python 3.10 或更高版本")
+    global FULL
+    FULL = (LIB / "library.json").exists()
+    base = Path(os.environ.get("AFG_HOME") or Path.cwd() / ".agentfiguregallery").resolve()
+    (base / "outputs").mkdir(parents=True, exist_ok=True)
+    ver = (HERE / "VERSION").read_text(encoding="utf-8").strip()
+    tag = hashlib.sha256((str(base) + "|" + str(HERE) + "|" + ver).encode("utf-8")).hexdigest()[:16]
+    root = Path(tempfile.gettempdir()).resolve() / ("afg-" + tag)
+    if not (root / ".ready").exists():
+        stage = root.with_name(root.name + "-" + uuid.uuid4().hex[:8])
+        with zipfile.ZipFile(KB) as z:
+            z.extractall(stage)
+        if FULL:
+            with zipfile.ZipFile(LIB / "core.zip") as z:
+                z.extractall(stage)
+        (stage / "skills" / "agent-figure-gallery").mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(HERE / "SKILL.md", stage / "skills" / "agent-figure-gallery" / "SKILL.md")
+        (stage / ".ready").write_text(ver, encoding="utf-8")
+        if root.exists():
+            shutil.rmtree(root)
+        for i in range(10):  # Windows 上杀毒软件可能短暂占用刚写好的文件
+            try:
+                os.replace(stage, root)
+                break
+            except PermissionError:
+                if i == 9:
+                    raise
+                time.sleep(0.5)
+    shutil.copytree(base / "outputs", root / "outputs", dirs_exist_ok=True)
+    os.environ["AGENT_FIGURE_GALLERY_ROOT"] = str(root)
+    os.environ["AFG_PROFILE_DIR"] = str(base / "profile")
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(root))
+    if FULL:
+        hook(root)
+    return base, root
+
+
+def fetch(root, rel):
+    """从完整图库的压缩包中取出一张预览图，已取出的直接使用。"""
+    path = root / rel
+    if FULL and not path.exists() and rel.startswith("assets/packs/full-public/previews/"):
+        kind = rel.split("/")[4]
+        if kind not in _ZIPS:
+            _ZIPS[kind] = zipfile.ZipFile(LIB / (kind + ".zip"))
+        data = _ZIPS[kind].read(rel)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + "." + uuid.uuid4().hex[:8])
+        tmp.write_bytes(data)
+        os.utime(tmp, (1700000000, 1700000000))  # 上游按修改时间缓存图片特征，固定后换会话仍有效
+        os.replace(tmp, path)
+    return path
+
+
+def hook(root):
+    """让上游程序在打开图片前先把它取出来，并直接使用安装时算好的热图检查结果。上游文件不改动。"""
+    from agentfiguregallery import cli, evolution, server
+    checks = json.loads((LIB / "library.json").read_text(encoding="utf-8")).get("heatmap_checks", {})
+    fetch(root, json.loads((LIB / "library.json").read_text(encoding="utf-8"))["first_preview"])
+    signature, matrix, media = evolution.extract_visual_signature, server.visual_matrix_assessment, server.safe_media_path
+
+    def new_signature(r, candidate, *a, **k):
+        rel = str(candidate.get("preview_path_rel") or "")
+        if rel:
+            fetch(root, rel)
+        return signature(r, candidate, *a, **k)
+
+    def new_matrix(r, candidate, plot_type, mode="balanced"):
+        rel = str(candidate.get("preview_path_rel") or "")
+        if plot_type == "heatmap_matrix" and mode != "off" and rel:
+            if rel in checks:
+                return checks[rel]
+            fetch(root, rel)
+        return matrix(r, candidate, plot_type, mode=mode)
+
+    def new_media(r, raw):
+        from urllib.parse import unquote
+        rel = unquote(raw).replace("\\", "/")
+        if ".." not in rel:
+            try:
+                fetch(root, rel)
+            except (KeyError, FileNotFoundError):
+                pass
+        return media(r, raw)
+
+    evolution.extract_visual_signature = new_signature
+    server.visual_matrix_assessment = cli.visual_matrix_assessment = new_matrix
+    server.safe_media_path = new_media
+
+
+# ---------------------------------------------------------------- 完整图库的下载与整理（安装时使用）
+def progress(pct, text):
+    print("PROGRESS %d %s" % (max(0, min(100, pct)), text), flush=True)
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for c in iter(lambda: f.read(1 << 20), b""):
+            h.update(c)
+    return h.hexdigest()
+
+
+def entries():
+    with zipfile.ZipFile(KB) as z:
+        packs = json.loads(z.read("manifests/resource_manifest.json").decode("utf-8"))["packs"]
+    return [p for p in packs if p["name"] == "full-public"][0]["entries"]
+
+
+def download(dst):
+    """下载 11 个官方压缩包。先用 GitHub 发布页，失败时改用 Hugging Face。支持续传，逐个核对 SHA-256。"""
+    import ssl, urllib.error, urllib.request
+    dst = Path(dst)
+    dst.mkdir(parents=True, exist_ok=True)
+    ctx = ssl.create_default_context()
+    try:  # 新装的 Windows 可能缺少部分根证书，补充 pip 自带的一份
+        from pip._vendor import certifi
+        ctx.load_verify_locations(certifi.where())
+    except Exception:
+        pass
+    items = entries()
+    total, done = sum(e["size_bytes"] for e in items), 0
+    for n, e in enumerate(items, 1):
+        name = e["path"].rsplit("/", 1)[1]
+        out, part = dst / name, dst / (name + ".part")
+        urls = ["https://github.com/Dsadd4/AgentFigureGallery/releases/download/full-public-v0.1.0/" + name, e["url"]]
+        if out.exists() and sha256(out) != e["sha256"]:
+            out.unlink()
+        tries, why = 0, ""
+        while not out.exists():
+            if tries >= 12:
+                sys.exit("DOWNLOAD FAILED %s: %s" % (name, why))
+            url = urls[(tries // 3) % 2]
+            tries += 1
+            have = part.stat().st_size if part.exists() else 0
+            try:
+                if have < e["size_bytes"]:
+                    req = urllib.request.Request(url, headers={"User-Agent": "ClaudeSetup", **({"Range": "bytes=%d-" % have} if have else {})})
+                    with urllib.request.urlopen(req, timeout=60, context=ctx) as r:
+                        if have and r.status != 206:
+                            have = 0
+                        last = 0
+                        with open(part, "ab" if have else "wb") as f:
+                            for c in iter(lambda: r.read(1 << 18), b""):
+                                f.write(c)
+                                have += len(c)
+                                tries = min(tries, 6) if time.time() - last > 5 else tries
+                                if time.time() - last > 1:
+                                    last = time.time()
+                                    progress((done + have) * 90 // total, "download %d/%d  %.2f / %.2f GB" % (n, len(items), (done + have) / 2**30, total / 2**30))
+                    if have < e["size_bytes"]:
+                        raise OSError("connection closed early")
+                if sha256(part) != e["sha256"]:
+                    part.unlink()
+                    raise OSError("SHA-256 mismatch")
+                os.replace(part, out)
+            except (OSError, urllib.error.URLError) as x:
+                why = str(x)
+                time.sleep(3)
+        done += e["size_bytes"]
+    return 0
+
+
+def build(src):
+    """把官方压缩包转成可以随机读取的 zip（图片原样保存），并入精选图库独有的图片记录，核对每张图都在。"""
+    import tarfile
+    src = Path(src)
+    LIB.mkdir(exist_ok=True)
+    have = set()
+    shards = [e["path"].rsplit("/", 1)[1] for e in entries() if "/previews/" in e["path"]]
+    for n, name in enumerate(shards):
+        kind = name[len("previews-"):-len(".tar.gz")]
+        progress(90 + n * 7 // len(shards), "build %d/%d  %s" % (n + 1, len(shards), kind))
+        with tarfile.open(src / name) as t, zipfile.ZipFile(LIB / (kind + ".zip"), "w", zipfile.ZIP_STORED) as z:
+            for m in t:
+                rel = m.name[2:] if m.name.startswith("./") else m.name
+                if m.isfile() and rel.startswith("assets/packs/full-public/previews/%s/" % kind) and ".." not in rel and rel not in have:
+                    z.writestr(zipfile.ZipInfo(rel), t.extractfile(m).read())
+                    have.add(rel)
+    with zipfile.ZipFile(KB) as z:
+        small = json.loads(z.read("data/reference_candidate_index.json").decode("utf-8"))["candidates"]
+    with tarfile.open(src / "core.tar.gz") as t, zipfile.ZipFile(LIB / "core.zip", "w", zipfile.ZIP_DEFLATED) as z:
+        for m in t:
+            if not m.isfile() or ".." in m.name or m.name.startswith("/") or not m.name.startswith(("data/", "templates/", "PLOT_TYPE")) or m.name.endswith(".pyc"):
+                continue
+            data = t.extractfile(m).read()
+            if m.name == "data/reference_candidate_index.json":
+                index = json.loads(data.decode("utf-8"))
+                items = index["candidates"]
+                known = {c["stable_candidate_id"] for c in items}
+                index["candidates"] = items + [c for c in small if c["stable_candidate_id"] not in known]
+                missing = [c["preview_path_rel"] for c in items if c["preview_path_rel"] not in have]
+                if missing:
+                    sys.exit("LIBRARY INCOMPLETE: %d previews missing" % len(missing))
+                data = json.dumps(index, ensure_ascii=False).encode("utf-8")
+            z.writestr(m.name, data)
+    info = {"first_preview": items[0]["preview_path_rel"], "records": len(index["candidates"]),
+            "images": len({c["stable_candidate_id"] for c in index["candidates"]}), "heatmap_checks": {}}
+    (LIB / "library.json").write_text(json.dumps(info), encoding="utf-8")
+    # 上游每次检索热图都要逐张分析像素，这里一次算好
+    with tempfile.TemporaryDirectory() as d:
+        old = os.environ.get("AFG_HOME")
+        os.environ["AFG_HOME"] = d
+        try:
+            _, root = prepare()
+            from agentfiguregallery.server import visual_matrix_assessment
+            maps = [c for c in index["candidates"] if c["plot_type"] == "heatmap_matrix"]
+            for n, c in enumerate(maps):
+                if n % 40 == 0:
+                    progress(97 + n * 3 // len(maps), "check heatmaps %d/%d" % (n, len(maps)))
+                info["heatmap_checks"][c["preview_path_rel"]] = visual_matrix_assessment(root, c, "heatmap_matrix")
+        finally:
+            os.environ.pop("AFG_HOME") if old is None else os.environ.__setitem__("AFG_HOME", old)
+            for z in _ZIPS.values():
+                z.close()
+            _ZIPS.clear()
+            shutil.rmtree(root, ignore_errors=True)
+    (LIB / "library.json").write_text(json.dumps(info), encoding="utf-8")
+    progress(100, "done")
+    return 0
+
+
+def pack(src, dst):
+    """安装时使用：从 GitHub 官方压缩包取出运行所需的部分，内容原样保存。"""
+    keep = ("agentfiguregallery/", "assets/", "data/", "frontend/", "manifests/")
+    with zipfile.ZipFile(src) as a, zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as b:
+        for i in a.infolist():
+            name = i.filename.split("/", 1)[1]
+            if not i.is_dir() and (name.startswith(keep) or name in ("LICENSE", "THIRD_PARTY_ATTRIBUTION.md")):
+                b.writestr(name, a.read(i))
+    return 0
+
+
+def session_dir(root, name):
+    from agentfiguregallery.server import resolve_session
+    return resolve_session(root, name).parent
+
+
+def sheet(base, root, argv):
+    """候选图总览：每页 12 张，标注编号，保存到项目文件夹。"""
+    import argparse
+    from PIL import Image, ImageDraw, ImageFont
+    p = argparse.ArgumentParser(prog="afg.py sheet")
+    p.add_argument("--session", required=True)
+    p.add_argument("--per-page", type=int, default=12)
+    a = p.parse_args(argv)
+    if a.per_page < 1:
+        p.error("--per-page 至少为 1")
+    d = session_dir(root, a.session)
+    items = json.loads((d / "reference_session.json").read_text(encoding="utf-8"))["candidates"]
+    if not items:
+        sys.exit("这个会话没有候选图")
+    font = ImageFont.load_default(20) if hasattr(ImageFont, "truetype") and _pil() >= (10, 1) else ImageFont.load_default()
+    w, h, cap, cols = 420, 320, 34, 4
+    pages = []
+    for n in range(0, len(items), a.per_page):
+        part = items[n:n + a.per_page]
+        rows = (len(part) + cols - 1) // cols
+        img = Image.new("RGB", (cols * w, rows * (h + cap)), "white")
+        draw = ImageDraw.Draw(img)
+        for i, c in enumerate(part):
+            x, y = (i % cols) * w, (i // cols) * (h + cap)
+            with Image.open(fetch(root, c["preview_path_rel"])) as im:
+                im = im.convert("RGBA")
+                im.thumbnail((w - 20, h - 12))
+                img.paste(im, (x + (w - im.width) // 2, y + cap + (h - im.height) // 2), im)
+            draw.text((x + 10, y + 8), "%s  %s" % (c["session_candidate_id"], c["candidate_id"]), fill="#0b2545", font=font)
+            draw.rectangle((x, y, x + w - 1, y + h + cap - 1), outline="#cfd8e3")
+        out = d / ("candidates_%d.png" % (n // a.per_page + 1))
+        img.save(out)
+        pages.append(str(base / out.relative_to(root)))
+    print("candidate sheets:")
+    for x in pages:
+        print("  " + x)
+    return 0
+
+
+def _pil():
+    import PIL
+    return tuple(int(x) for x in re.findall(r"\d+", PIL.__version__)[:2])
+
+
+def copy_previews(root, name):
+    d = session_dir(root, name) / "export_bundle"
+    data = json.loads((d / "reference_bundle.json").read_text(encoding="utf-8"))
+    (d / "previews").mkdir(exist_ok=True)
+    for c in data["selected_references"]:
+        src = fetch(root, c["preview_path_rel"])
+        shutil.copyfile(src, d / "previews" / src.name)
+
+
+def main(argv):
+    if argv[:1] == ["pack"]:
+        return pack(argv[1], argv[2])
+    if argv[:1] == ["library-download"]:
+        return download(argv[1])
+    if argv[:1] == ["library-build"]:
+        return build(argv[1])
+    if argv[:1] == ["selftest"]:
+        return selftest(argv[1:])
+    if argv[:1] and argv[0] in ("setup", "assets", "install-skill", "install-cursor-rule"):
+        sys.exit("Claude Desktop 插件版不使用 %s。图库随插件提供，更新或更换图库请用主机菜单 11 → 1。" % argv[0])
+    base, root = prepare()
+    try:
+        if argv[:1] == ["sheet"]:
+            return sheet(base, root, argv[1:])
+        from agentfiguregallery.cli import main as upstream
+        sys.argv = ["agentfiguregallery"] + argv
+        code = upstream() or 0
+        if code == 0 and argv[:1] == ["bundle"]:
+            i = [x for x, v in enumerate(argv) if v == "--session" or v.startswith("--session=")][0]
+            copy_previews(root, argv[i].split("=", 1)[1] if "=" in argv[i] else argv[i + 1])
+        return code
+    finally:
+        shutil.copytree(root / "outputs", base / "outputs", dirs_exist_ok=True, copy_function=shutil.copyfile)
+        print("project files: %s" % base, file=sys.stderr)
+
+
+# ---------------------------------------------------------------- 完整功能测试
+FIGURE = r'''
+import sys
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"], "font.size": 7,
+    "axes.linewidth": .6, "axes.spines.top": False, "axes.spines.right": False, "xtick.major.width": .6, "ytick.major.width": .6,
+    "legend.frameon": False, "pdf.fonttype": 42, "svg.fonttype": "none"})
+rng = np.random.default_rng(7)
+C = ["#3C5488", "#00A087", "#E64B35", "#8491B4"]
+mm = 1 / 25.4
+fig, ax = plt.subplots(2, 2, figsize=(183 * mm, 120 * mm), constrained_layout=True)
+a, b, c, d = ax.ravel()
+for i, (x, y) in enumerate([(-2, 1), (1.6, 1.8), (.6, -1.8), (-1.6, -1.4)]):
+    p = rng.normal((x, y), .55, (160, 2))
+    a.scatter(*p.T, s=4, color=C[i], linewidths=0, alpha=.8)
+    a.text(x, y + (1.9 if y > 0 else -2), "Type %d" % (i + 1), color=C[i], ha="center", va="center", weight="bold")
+a.set(xlabel="UMAP 1", ylabel="UMAP 2", ylim=(-4.4, 4.4))
+t = np.linspace(0, 24, 25)
+for i, (r, top) in enumerate(((.14, .62), (.22, 1))):
+    m = top * (1 - np.exp(-r * t))
+    b.plot(t, m, color=C[i * 2], lw=1.2)
+    b.fill_between(t, m * .94, m * 1.06, color=C[i * 2], alpha=.18, lw=0)
+    b.text(24.4, m[-1], ("Control", "Treated")[i], color=C[i * 2], va="center")
+b.set(xlabel="Time (h)", ylabel="Response (a.u.)", xlim=(0, 29), ylim=(0, 1.15))
+g = [rng.normal(m, .35, 40) for m in (1, 1.5, 2.3)]
+box = c.boxplot(g, widths=.5, showfliers=False, patch_artist=True, medianprops={"color": "black", "lw": .9})
+for i, q in enumerate(box["boxes"]):
+    q.set(facecolor=C[i], alpha=.35, lw=.6)
+    c.scatter(rng.normal(i + 1, .07, 40), g[i], s=4, color=C[i], linewidths=0)
+c.set(ylabel="Expression (log$_2$)", xticks=[1, 2, 3], xticklabels=["WT", "Het", "KO"])
+im = d.imshow(np.corrcoef(rng.normal(size=(8, 14)) + np.repeat(rng.normal(size=(2, 14)), 4, 0) * 1.6), cmap="RdBu_r", vmin=-1, vmax=1, aspect="auto")
+d.set(xlabel="Sample", ylabel="Sample", xticks=range(8), yticks=range(8), xticklabels=range(1, 9), yticklabels=range(1, 9))
+fig.colorbar(im, ax=d, shrink=.8, label="Pearson r", pad=.02)
+for n, x in zip("abcd", (a, b, c, d)):
+    x.set_title(n, loc="left", weight="bold", fontsize=8)
+for e in ("png", "pdf", "svg"):
+    fig.savefig(sys.argv[1] + "." + e, dpi=300)
+'''
+
+
+def selftest(argv):
+    out = Path(argv[0]).resolve() if argv else Path.cwd() / "AgentFigureGallery-Test"
+    out.mkdir(parents=True, exist_ok=True)
+    home = out / ("run-" + uuid.uuid4().hex[:6])
+    env = dict(os.environ, AFG_HOME=str(home), PYTHONIOENCODING="utf-8", PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")
+    state, failed, roots = {}, [], set()
+
+    def run(*args, ok=True):
+        r = subprocess.run([sys.executable, str(HERE / "afg.py"), *args], cwd=out, env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=300)
+        if ok != (r.returncode == 0):
+            raise RuntimeError("%s 返回 %d：%s" % (args[0], r.returncode, (r.stderr or r.stdout).strip()[-400:]))
+        return r.stdout
+
+    def js(*args):
+        return json.loads(run(*args, "--json"))
+
+    def need(cond, text):
+        if not cond:
+            raise RuntimeError(text)
+
+    def profile():
+        return json.loads((home / "profile" / "taste_profile.json").read_text(encoding="utf-8"))
+
+    def t_doctor():
+        d = js("doctor")
+        need(d["ok"] and d["candidate_total"] > 0, "自检未通过：%s" % d["checks"])
+        state["types"] = d["plot_type_counts"]
+        roots.add(d["root"])
+        need(len(state["types"]) == 10, "图类型应为 10 种")
+        need(d["candidate_total"] > 16000 if FULL else d["candidate_total"] == 284, "参考图数量不对：%d" % d["candidate_total"])
+        return "%s，%d 条参考图，%d 种图" % ("完整图库" if FULL else "精选图库", d["candidate_total"], len(state["types"]))
+
+    def t_previews():
+        from PIL import Image
+        with zipfile.ZipFile(KB) as z:
+            items = json.loads(z.read("data/reference_candidate_index.json").decode("utf-8"))["candidates"]
+            for c in items:
+                with Image.open(io.BytesIO(z.read(c["preview_path_rel"]))) as im:
+                    im.load()
+        if not FULL:
+            return "%d 张全部可以打开" % len(items)
+        with zipfile.ZipFile(LIB / "core.zip") as z:
+            full = json.loads(z.read("data/reference_candidate_index.json").decode("utf-8"))["candidates"]
+        kinds = {}
+        for c in full:
+            if c["preview_path_rel"].startswith("assets/packs/full-public/"):
+                kinds.setdefault(c["preview_path_rel"].split("/")[4], set()).add(c["preview_path_rel"])
+        opened = 0
+        for k, want in kinds.items():
+            with zipfile.ZipFile(LIB / (k + ".zip")) as z:
+                need(not want - {i.filename for i in z.infolist() if i.file_size > 0}, k + " 缺少图片")
+                for rel in sorted(want)[::max(1, len(want) // 40)]:
+                    with Image.open(io.BytesIO(z.read(rel))) as im:
+                        im.load()
+                    opened += 1
+        return "索引中的 %d 张图都在包内，抽查 %d 张可以打开" % (len({c["stable_candidate_id"] for c in full}), opened + len(items))
+
+    def t_query():
+        for t in state["types"]:
+            need(js("query", "--plot-type", t, "--task", "Nature figure")["top_candidates"], t + " 没有查到参考图")
+        d = js("query", "--task", "Nature-style embedding map for cell atlas")
+        need(d["resolved"]["plot_type"] == "embedding_plot", "任务识别成了 %s" % d["resolved"]["plot_type"])
+        return "10 种图都能查到，任务描述识别正确"
+
+    def t_gallery():
+        run("gallery", "--plot-type", "embedding_plot", "--task", "cell atlas", "--limit", "12", "--session-id", "selftest", "--seed", "7")
+        f = home / "outputs" / "reference_sessions" / "selftest" / "reference_session.json"
+        state["ids"] = [c["session_candidate_id"] for c in json.loads(f.read_text(encoding="utf-8"))["candidates"]]
+        need(len(state["ids"]) >= 4, "候选图太少")
+        return "选出 %d 张候选图" % len(state["ids"])
+
+    def t_sheet():
+        from PIL import Image
+        run("sheet", "--session", "selftest")
+        with Image.open(home / "outputs" / "reference_sessions" / "selftest" / "candidates_1.png") as im:
+            need(im.width >= 1600, "总览图尺寸不对")
+            return "总览图 %d×%d" % im.size
+
+    def t_prefer():
+        i = state["ids"]
+        run("prefer", "--session", "selftest", "--like", i[0], "--select", i[1], "--tags", "clean_palette", "zoom_detail")
+        run("prefer", "--session", "selftest", "--reject", i[2], "--tags", "label_overlap")
+        run("prefer", "--session", "selftest", "--like", "NOT-EXIST", ok=False)
+        s = profile()["stats"]
+        need(s.get("total_likes", 0) >= 1 and s.get("total_rejects", 0) >= 1, "偏好没有记录：%s" % s)
+        return "喜欢、选中、拒绝和原因标签都已记录，无效编号会被拒绝"
+
+    def t_bundle():
+        run("bundle", "--session", "selftest", "--copy-scripts")
+        d = home / "outputs" / "reference_sessions" / "selftest" / "export_bundle"
+        b = json.loads((d / "reference_bundle.json").read_text(encoding="utf-8"))
+        need(len(b["selected_references"]) == 1 and len(list((d / "previews").iterdir())) == 1, "参考包内容不对")
+        need(b["learned_preferences"]["anti_patterns"], "参考包缺少避免事项")
+        return "参考包含选中的图、预览和避免事项"
+
+    def t_figure():
+        from PIL import Image
+        code = out / "nature_figure.py"
+        code.write_text(FIGURE.lstrip(), encoding="utf-8")
+        r = subprocess.run([sys.executable, str(code), str(out / "nature_figure")], capture_output=True, encoding="utf-8", errors="replace", env=env, timeout=300)
+        need(r.returncode == 0, "绘图失败：" + r.stderr.strip()[-400:])
+        with Image.open(out / "nature_figure.png") as im:
+            need(abs(im.width - 183 / 25.4 * 300) < 5, "宽度不是 183 mm")
+            size = "%d×%d" % im.size
+        need((out / "nature_figure.pdf").read_bytes()[:5] == b"%PDF-", "PDF 无效")
+        need("<svg" in (out / "nature_figure.svg").read_text(encoding="utf-8")[:2000], "SVG 无效")
+        return "183 mm 双栏四联图，PNG %s（300 dpi）、PDF、SVG" % size
+
+    def t_feedback():
+        g = profile()["generation"]
+        run("feedback", "--figure", "nature_figure.png", "--verdict", "approve", "--plot-type", "multi_panel_figure", "--code", "nature_figure.py", "--reason", "clear hierarchy")
+        run("feedback", "--figure", "nature_figure.png", "--verdict", "revise", "--plot-type", "multi_panel_figure", "--reason", "SELFTEST never use rainbow colors")
+        p = profile()
+        need(p["generation"] == g + 2, "迭代次数没有增加")
+        need(len(p["approved_anchors"]) == 1 and Path(p["approved_anchors"][0]["figure_path"]).exists(), "认可的图没有归档")
+        return "认可的图已归档，修改意见已记住"
+
+    def t_evolve():
+        run("evolve")
+        text = (home / "profile" / "LIVING_STYLE_GUIDE.md").read_text(encoding="utf-8")
+        need("SELFTEST never use rainbow colors" in text, "风格指南里没有刚才的修改意见")
+        return "个人风格指南已包含修改意见"
+
+    def t_persist():
+        for r in roots:
+            shutil.rmtree(r)
+        need(js("doctor")["evolution"]["approved_anchors"] == 1, "记忆丢失")
+        run("bundle", "--session", "selftest")
+        return "清空临时目录后，会话和记忆仍在"
+
+    def t_web():
+        import threading, urllib.request
+        from http.server import ThreadingHTTPServer
+        env2 = {k: os.environ.get(k) for k in ("AFG_HOME", "AFG_PROFILE_DIR", "AGENT_FIGURE_GALLERY_ROOT")}
+        os.environ["AFG_HOME"] = str(home)
+        try:
+            _, root = prepare()
+            from agentfiguregallery.server import make_handler
+            srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(root))
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            try:
+                opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                url = "http://127.0.0.1:%d" % srv.server_port
+                need(b"<html" in opener.open(url + "/", timeout=30).read().lower(), "图库页面打不开")
+                need("selftest" in opener.open(url + "/api/sessions", timeout=30).read().decode("utf-8"), "图库读不到会话")
+            finally:
+                srv.shutdown()
+                srv.server_close()
+        finally:
+            for k, v in env2.items():
+                os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+        return "图库页面和接口正常"
+
+    tests = [("程序与图库", t_doctor), ("参考图完整", t_previews), ("检索参考图", t_query), ("生成候选图", t_gallery), ("候选图总览", t_sheet),
+             ("记录偏好", t_prefer), ("导出参考包", t_bundle), ("绘制 Nature 风格图", t_figure), ("反馈与归档", t_feedback),
+             ("风格指南", t_evolve), ("记忆保留", t_persist), ("网页图库", t_web)]
+    lines = []
+
+    def say(text):
+        lines.append(text)
+        print(text, flush=True)
+
+    for n, (name, fn) in enumerate(tests, 1):
+        try:
+            say("[通过] %2d/%d %s：%s" % (n, len(tests), name, fn()))
+        except Exception as e:
+            failed.append(name)
+            say("[失败] %2d/%d %s：%s" % (n, len(tests), name, str(e).replace("\n", " ")[:600]))
+    for k in roots:
+        shutil.rmtree(k, ignore_errors=True)
+    if not failed:
+        shutil.rmtree(home, ignore_errors=True)
+    say("AFG-SELFTEST-OK" if not failed else "AFG-SELFTEST-FAIL")
+    (out / "result.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return 0 if not failed else 1
+
+
+if __name__ == "__main__":
+    for s in (sys.stdout, sys.stderr):
+        if hasattr(s, "reconfigure"):
+            s.reconfigure(encoding="utf-8", errors="replace")
+    sys.exit(main(sys.argv[1:]))
+'@).Replace("`r`n","`n")
 }
 # 8 → 3。先删除虚拟机，再清理本机。两步各自列出清单并要求确认码，虚拟机未删除时不继续。
 function Invoke-FullUninstall {
@@ -12350,10 +13139,11 @@ function Get-MainMenu {
         $shortcut.Run={ Show-ClaudeShortcutMenu }
         $menu['10']=$shortcut
     }
-    $menu[[string]($menu.Count+1)]=@{Label='打开日志目录';Run={
+    if ($Guest) { $menu[[string]($menu.Count+1)]=@{Label='打开日志目录';Run={
         New-Item -ItemType Directory -Path $LogDir -Force | Out-Null
         Start-Process -FilePath 'explorer.exe' -ArgumentList ('"{0}"' -f $LogDir)
-    }}
+    }} }
+    else { $menu[[string]($menu.Count+1)]=@{Label='扩展skill虚拟机安装';Run={ Invoke-SkillMenu }} }
     if ($Guest) { $menu[[string]($menu.Count+1)]=@{Label='更新测试密钥';Run={ Resolve-ApiKey -ForcePrompt }} }
     else { $menu[[string]($menu.Count+1)]=@{Label='开启Windows-MCP';Run={ Invoke-WindowsMcpMenu }} }
     return $menu
@@ -14211,8 +15001,8 @@ if ($Action -eq 'GuestMcpCheckUI') {
     exit 0
 }
 # 由主机同步调用，沿用已验证的来宾用户和主机输入输出。勿在来宾启动第二份转录。
-if ($Action -in 'GuestSetupMenu','GuestTestMenu','GuestCowork','GuestUninstall','GuestMcp','GuestMcpCheck') {
-    if (!$Guest -or !(Test-IsAdmin) -or (Test-NeedsHostSwitch)) { throw '请从主机菜单 2、3、4、8 或 12 选择虚拟机。' }
+if ($Action -in 'GuestSetupMenu','GuestTestMenu','GuestCowork','GuestUninstall','GuestMcp','GuestMcpCheck','GuestSkill','GuestSkillFull','GuestSkillCheck') {
+    if (!$Guest -or !(Test-IsAdmin) -or (Test-NeedsHostSwitch)) { throw '请从主机菜单 2、3、4、8、11 或 12 选择虚拟机。' }
     Assert-SameUser
     Assert-LocalInput $PSCommandPath
     Assert-PlainPath $LogDir
@@ -14229,6 +15019,9 @@ if ($Action -in 'GuestSetupMenu','GuestTestMenu','GuestCowork','GuestUninstall',
         }
         elseif ($Action -eq 'GuestMcp') { Invoke-GuestWindowsMcp }
         elseif ($Action -eq 'GuestMcpCheck') { Test-GuestWindowsMcpInGuest }
+        elseif ($Action -eq 'GuestSkill') { Install-GuestFigureSkill }
+        elseif ($Action -eq 'GuestSkillFull') { Install-GuestFigureSkill -Full }
+        elseif ($Action -eq 'GuestSkillCheck') { Test-GuestFigureSkill }
         else { Invoke-GatewayMenuTarget $Action }
     } finally { $script:InitialKey=$null; $script:SessionKey=$null }
     return
