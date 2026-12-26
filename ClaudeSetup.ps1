@@ -1,5 +1,5 @@
 ﻿<#
-ClaudeSetup.ps1 5.19.58 | Claude Desktop 本机与 Hyper-V 部署 | Windows PowerShell 5.1 x64
+ClaudeSetup.ps1 5.19.61 | Claude Desktop 本机与 Hyper-V 部署 | Windows PowerShell 5.1 x64
 提示“禁止运行脚本”时，请双击同目录的 ClaudeSetup.cmd 启动，不更改系统执行策略。
 用日常登录账户以管理员身份运行。脚本放在共享区外，安装需官方 MSIX，测试需同目录原版 test_gateway.py 2.3。
 虚拟机：1 → 1 用 Windows 11 x64 ISO 安装并绑定账户，正常关机后选 1 → 2 部署 Claude。
@@ -14,7 +14,7 @@ ClaudeSetup.ps1 5.19.58 | Claude Desktop 本机与 Hyper-V 部署 | Windows Powe
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('Menu', 'Install', 'SetupGateway', 'CheckGatewayConfig', 'EnableCowork', 'HyperV', 'DeployA', 'AutoWin11', 'Win11Credential', 'TestGateway', 'NativeSettings', 'GuestStart', 'GuestMap', 'GuestDisconnect', 'GuestCheck', 'GuestSetupMenu', 'GuestTestMenu', 'GuestCowork', 'GuestUninstall', 'CoworkUI', 'GuestBind', 'GuestBindAuto', 'Status', 'Uninstall', 'Shortcut', 'OpenVMClaude', 'GuestFocus', 'OpenRemoteApp', 'BootRemoteApp', 'PublishRemoteApp')]
+    [ValidateSet('Menu', 'Install', 'SetupGateway', 'CheckGatewayConfig', 'EnableCowork', 'HyperV', 'DeployA', 'AutoWin11', 'Win11Credential', 'TestGateway', 'NativeSettings', 'GuestStart', 'GuestMap', 'GuestDisconnect', 'GuestCheck', 'GuestMcp', 'GuestMcpCheck', 'GuestMcpCheckUI', 'GuestSetupMenu', 'GuestTestMenu', 'GuestCowork', 'GuestUninstall', 'CoworkUI', 'GuestBind', 'GuestBindAuto', 'Status', 'Uninstall', 'Shortcut', 'OpenVMClaude', 'GuestFocus', 'OpenRemoteApp', 'BootRemoteApp', 'PublishRemoteApp')]
     [string]$Action = 'Menu',
 
     # 安装：离线包路径（相对路径按脚本文件夹解析）；不填时自动找脚本文件夹里版本最高、架构匹配的 .msix
@@ -43,7 +43,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$script:SetupVersion = '5.19.58'
+$script:SetupVersion = '5.19.61'
 # 来宾 RemoteApp 启动器版本。变化后，桌面快捷方式首次启动会请求一次 UAC 并自动同步。
 $script:LauncherVersion = '5.19.47.0'
 $BoundArgs    = $PSBoundParameters
@@ -6708,16 +6708,18 @@ function Install-GuestTools($Session,$Package,[switch]$ScriptOnly) {
 }
 # 部署时桌面已经登录。仅本次借用该用户的交互令牌，不在 PowerShell Direct 或 SYSTEM 下映射。
 function Invoke-GuestDriveTask {
-    param([ValidateSet('GuestMap','GuestDisconnect','GuestStart','CoworkUI','GuestFocus')][string]$Mode='GuestMap',[string]$Check,[string]$LocalScript,$Peer,[string]$WatchPath)
+    param([ValidateSet('GuestMap','GuestDisconnect','GuestStart','CoworkUI','GuestFocus','GuestMcpCheckUI')][string]$Mode='GuestMap',[string]$Check,[string]$LocalScript,$Peer,[string]$WatchPath)
     $ErrorActionPreference='Stop'
     $name='ClaudeSetup5-'+[guid]::NewGuid().ToString('N')
     $user=[Security.Principal.WindowsIdentity]::GetCurrent().Name
     $principal=New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
     $argsLine='-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "C:\ProgramData\ClaudeSetup5\ClaudeSetup.ps1" -Guest -Action '+$Mode
     if ($Mode -eq 'GuestMap') { $argsLine+=' -ExtraArgs '+$name }
+    if ($Mode -eq 'GuestMcpCheckUI') { $argsLine='-WindowStyle Hidden '+$argsLine+' -ClaudeProfile '+$ClaudeProfile }
     $ui=$Mode -eq 'CoworkUI'
     $statusKey='HKCU:\Software\ClaudeSetup5'
     $limit=90
+    if ($Mode -eq 'GuestMcpCheckUI') { $limit=240 }
     if ($Mode -eq 'GuestFocus') {
         # 此处的 Check 是主机名。再次核对当前用户唯一的增强桌面，子进程也须核对实际会话号。
         $ids=@(Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -gt 0 } | Select-Object -ExpandProperty SessionId -Unique)
@@ -6825,7 +6827,7 @@ function Invoke-GuestDriveTask {
         if ($ui) { throw "Cowork 桌面测试超时，最后进度 $last" }
         throw '等待来宾桌面任务超时。'
     } finally {
-        if (($ui -or $Mode -eq 'GuestFocus') -and $running) { Stop-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue }
+        if (($ui -or $Mode -eq 'GuestFocus' -or $Mode -eq 'GuestMcpCheckUI') -and $running) { Stop-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue }
         if ($ui -or $Mode -eq 'GuestMap') { Remove-ItemProperty -LiteralPath $statusKey -Name $name -ErrorAction SilentlyContinue }
         Unregister-ScheduledTask -TaskName $name -Confirm:$false -ErrorAction Stop
     }
@@ -8803,6 +8805,360 @@ function Invoke-GuestUninstall {
     $items=@(Get-ClaudeLeftovers @($vm.Id.ToString('N')) | Where-Object { $_.Kind -in 'Link','Rdp','Publish' -or $_.Text -like '单窗口*' })
     if (Remove-ClaudeLeftovers $items) { throw '虚拟机内已清理，但本机有部分连接残留，请处理上方原因后重试。' }
     Write-Ok '虚拟机内的 Claude 已清理，虚拟机及其文件已保留。'
+}
+# 12。来宾内下载并校验官方 zip，解压到 C:\ProgramData\ClaudeSetup5\<Name>；失败不留半成品。
+function Install-GuestToolZip([string]$Name,[string]$Url,[string]$Sha256,[string]$SubDir,[string]$CheckFile) {
+    $tools = 'C:\ProgramData\ClaudeSetup5'
+    $dest = Join-Path $tools $Name
+    $stage = Join-Path $tools ($Name + '-' + [guid]::NewGuid().ToString('N'))
+    $made = $false
+    try {
+        [void][IO.Directory]::CreateDirectory($stage)
+        $zip = Join-Path $stage 'download.zip'
+        $ProgressPreference = 'SilentlyContinue'
+        $tls = [Net.ServicePointManager]::SecurityProtocol
+        try {
+            [Net.ServicePointManager]::SecurityProtocol = $tls -bor [Net.SecurityProtocolType]::Tls12
+            Invoke-WebRequest -UseBasicParsing -Uri $Url -OutFile $zip -TimeoutSec 900 -ErrorAction Stop
+        } catch { throw "下载 $Name 失败，请检查来宾网络或代理后重试。$($_.Exception.Message)" }
+        finally { [Net.ServicePointManager]::SecurityProtocol = $tls }
+        if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ine $Sha256) { throw "$Name 压缩包 SHA-256 校验失败，未安装。" }
+        if (Test-Path -LiteralPath $dest) { Assert-PlainPath $dest; [IO.Directory]::Delete($dest,$true) }
+        if ($SubDir) {
+            [IO.Compression.ZipFile]::ExtractToDirectory($zip,$stage)
+            if (!(Test-Path -LiteralPath (Join-Path $stage $SubDir) -PathType Container)) { throw "$Name 压缩包结构与预期不符。" }
+            [IO.Directory]::Move((Join-Path $stage $SubDir),$dest); $made = $true
+        } else {
+            [void][IO.Directory]::CreateDirectory($dest); $made = $true
+            [IO.Compression.ZipFile]::ExtractToDirectory($zip,$dest)
+        }
+        if (!(Test-Path -LiteralPath (Join-Path $dest $CheckFile) -PathType Leaf)) { throw "$Name 解压后未找到 $CheckFile，安装未完成。" }
+        Write-Ok "已安装 $Name 到 $dest"
+    } catch {
+        if ($made -and (Test-Path -LiteralPath $dest)) { try { [IO.Directory]::Delete($dest,$true) } catch { } }
+        throw
+    } finally {
+        if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+}
+# 12 → 来宾。把 Desktop Commander 预装到 C:\ProgramData\ClaudeSetup5\desktop-commander（固定版本）。
+# 由 node.exe 直接启动，不再用 npx 现场下载：npm 冷安装要几分钟，会超过 Claude 的 MCP 连接超时。
+function Install-GuestDesktopCommander([string]$NodeDir) {
+    $tools = 'C:\ProgramData\ClaudeSetup5'
+    $prefix = Join-Path $tools 'desktop-commander'
+    $ver = '0.3.9'
+    $main = Join-Path $prefix 'node_modules\@wonderwhy-er\desktop-commander\dist\index.js'
+    $pkg = Join-Path $prefix 'node_modules\@wonderwhy-er\desktop-commander\package.json'
+    if ((Test-Path -LiteralPath $main -PathType Leaf) -and (Test-Path -LiteralPath $pkg -PathType Leaf)) {
+        try { if ((ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($pkg))).version -eq $ver) { return } } catch { }
+    }
+    Write-Info "正在安装 Desktop Commander $ver（npm 首次下载可能需要几分钟）..."
+    if (Test-Path -LiteralPath $prefix) { Assert-PlainPath $prefix; Remove-Item -LiteralPath $prefix -Recurse -Force -ErrorAction SilentlyContinue }
+    $oldPath = $env:PATH
+    $oldPuppeteer = $env:PUPPETEER_SKIP_DOWNLOAD
+    $oldEap = $ErrorActionPreference
+    $code = 1
+    try {
+        $env:PATH = $NodeDir + ';' + $oldPath   # npm 安装脚本里的 node 需要在 PATH 中
+        $env:PUPPETEER_SKIP_DOWNLOAD = 'true'   # 跳过 Puppeteer 的 Chrome 下载，需要时由服务自行处理
+        # npm 会把 npm notice 写到 stderr；PowerShell 5.1 在 Stop 下会将原生命令的 stderr 当成终止错误，这里临时改为 Continue。
+        $ErrorActionPreference = 'Continue'
+        & (Join-Path $NodeDir 'npm.cmd') install --prefix $prefix --no-audit --no-fund --loglevel=error "@wonderwhy-er/desktop-commander@$ver" 2>&1 | ForEach-Object { Write-Info ([string]$_) }
+        $code = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $oldEap
+        $env:PATH = $oldPath
+        if ($null -eq $oldPuppeteer) { Remove-Item Env:PUPPETEER_SKIP_DOWNLOAD -ErrorAction SilentlyContinue } else { $env:PUPPETEER_SKIP_DOWNLOAD = $oldPuppeteer }
+    }
+    if ($code -ne 0) { throw "Desktop Commander 安装失败（npm 退出码 $code）。请检查来宾网络或代理后重试。" }
+    if (!(Test-Path -LiteralPath $main -PathType Leaf)) { throw 'Desktop Commander 安装后未找到入口文件。' }
+    Write-Ok "已安装 Desktop Commander $ver 到 $prefix"
+}
+# 当前 Profile 的 Claude Desktop 配置路径：优先已有 claude_desktop_config.json 的目录，其次已存在的目录。
+function Get-GuestClaudeConfigFile {
+    $cache = Join-Path $PkgDataDir 'LocalCache'
+    $local = Join-Path $env:LOCALAPPDATA $ClaudeProfile
+    $roaming = Join-Path $env:APPDATA $ClaudeProfile
+    if ($ClaudeProfile -eq 'Claude-3p') { $dirs = @($local,(Join-Path $cache "Local\$ClaudeProfile"),$roaming,(Join-Path $cache "Roaming\$ClaudeProfile")) }
+    else { $dirs = @($roaming,(Join-Path $cache "Roaming\$ClaudeProfile"),$local,(Join-Path $cache "Local\$ClaudeProfile")) }
+    foreach ($d in $dirs) { $p = Join-Path $d 'claude_desktop_config.json'; if (Test-Path -LiteralPath $p -PathType Leaf) { return $p } }
+    foreach ($d in $dirs) { if (Test-Path -LiteralPath $d -PathType Container) { return (Join-Path $d 'claude_desktop_config.json') } }
+    return $null
+}
+# 12。仅虚拟机部署模式：主机经 PowerShell Direct 在来宾内执行 Windows-MCP 动作并返回来宾的输出。
+function Invoke-GuestMcpAction([ValidateSet('GuestMcp','GuestMcpCheck')][string]$GuestAction,[switch]$StopClaude) {
+    if ($Guest) { throw '请在主机菜单选择 12。' }
+    try { Import-Module Hyper-V -ErrorAction Stop } catch { throw '此项仅用于虚拟机部署模式：本机没有可用的 Hyper-V。' }
+    $vm = Get-ManagedVM -SkipMedia
+    if ($vm.State -ne 'Running') { throw '请先用 5 → 7 启动虚拟机并登录桌面，再运行 12。' }
+    $s = $null
+    try {
+        $s = Open-GuestSession $vm
+        Install-GuestTools $s $null -ScriptOnly
+        Assert-GuestScript $s
+        if ($StopClaude -and !(Stop-GuestClaude $s)) { return @() }
+        $resume=$script:OwnTranscript
+        if ($resume) { Stop-Transcript | Out-Null; $script:OwnTranscript=$false }
+        try {
+            $reply=Invoke-Command -Session $s -ArgumentList $ClaudeProfile,$GuestAction -ErrorAction Stop -ScriptBlock {
+                param($profileName,$act)
+                $ErrorActionPreference='Stop'
+                if ((Get-ExecutionPolicy) -eq 'Restricted') { Set-ExecutionPolicy RemoteSigned -Scope Process -Force }
+                # 把来宾脚本的 Write-Host 等信息流并回成功流，主机才能显示明细。
+                & 'C:\ProgramData\ClaudeSetup5\ClaudeSetup.ps1' -Guest -Action $act -ClaudeProfile $profileName *>&1 |
+                    ForEach-Object { if ($_ -is [System.Management.Automation.InformationRecord]) { [string]$_.MessageData } else { [string]$_ } }
+            }
+            return @($reply)
+        } finally {
+            if ($resume) {
+                try { Start-Transcript -Path $script:TranscriptPath -Append | Out-Null; $script:OwnTranscript=$true }
+                catch { Write-Note '主机菜单日志无法续写。' }
+            }
+        }
+    } finally { if ($s) { Remove-PSSession $s -ErrorAction SilentlyContinue } }
+}
+# 显示来宾返回的测试/开启明细；状态码行留给调用方判断。
+function Write-GuestMcpReply($Reply) {
+    foreach ($x in @($Reply)) {
+        $t = ([string]$x).Trim()
+        if (!$t -or $t -match '^CS5-MCP-(OK|ON|OFF|FAIL)$') { continue }
+        Write-Info $t
+    }
+}
+# 12 → 1。仅虚拟机部署模式：主机经 PowerShell Direct 在来宾开启 Desktop Commander 与裁剪后的 Windows-MCP。
+function Enable-GuestWindowsMcp {
+    if ($Guest) { throw '请在主机菜单选择 12。' }
+    Write-Step '开启 Windows-MCP（虚拟机 ClaudeDesk）'
+    Write-Note '为虚拟机内 Claude Desktop 的本地 MCP 写入 desktop-commander 与 windows-mcp（已排除 PowerShell、Registry、FileSystem）。需要退出虚拟机里的 Claude。'
+    $reply = @(Invoke-GuestMcpAction 'GuestMcp' -StopClaude)
+    Write-GuestMcpReply $reply
+    if ($reply -notcontains 'CS5-MCP-ON') { Write-Info '虚拟机未确认开启 Windows-MCP，请查看上方输出。'; return }
+    Write-Ok '虚拟机里的 Claude 已开启 Windows-MCP。'
+    Write-Note '请在虚拟机桌面重新打开 Claude Desktop，再用 12 → 2 测试是否生效。'
+}
+# 12 → 2。仅虚拟机部署模式：在来宾内检查配置、组件，并向两个 MCP 服务器做 initialize / tools/list 握手。
+function Test-GuestWindowsMcp {
+    if ($Guest) { throw '请在主机菜单选择 12。' }
+    Write-Step '测试 Windows-MCP 是否已开启（虚拟机 ClaudeDesk）'
+    $reply = @(Invoke-GuestMcpAction 'GuestMcpCheck')
+    Write-GuestMcpReply $reply
+    if ($reply -ccontains 'CS5-MCP-OK') { Write-Ok '测试通过：Windows-MCP 已正确开启。' }
+    elseif ($reply -ccontains 'CS5-MCP-OFF') { Write-Note '尚未开启 Windows-MCP。请选择 12 → 1 开启。' }
+    else { Write-Note '测试未通过，请查看上方输出。' }
+}
+# 12。主菜单入口：开启或测试。
+function Invoke-WindowsMcpMenu {
+    Write-Step '开启 Windows-MCP'
+    Write-Info '1  开启 / 更新配置（写入两个本地 MCP）'
+    Write-Info '2  测试是否已开启（配置、组件与两个 MCP 握手）'
+    Write-Info '0  返回'
+    switch (([string](Read-Host '选择编号')).Trim()) {
+        '1' { Enable-GuestWindowsMcp }
+        '2' { Test-GuestWindowsMcp }
+        '0' { }
+        ''  { }
+        default { Write-Note '没有这个选项。' }
+    }
+}
+# 12 → 来宾。Node.js、uv 与 Desktop Commander 只装到 C:\ProgramData\ClaudeSetup5（不改 PATH），
+# 再把 Desktop Commander 与裁剪后的 Windows-MCP 合并写入当前 Profile 的 claude_desktop_config.json。
+function Invoke-GuestWindowsMcp {
+    if (!$Guest) { throw '仅用于来宾。' }
+    if (@(Get-Process -Name 'claude' -ErrorAction SilentlyContinue).Count) { throw '虚拟机里的 Claude Desktop 正在运行。请先在虚拟机中完全退出 Claude（托盘 → Quit），再运行 12。' }
+    $tools = 'C:\ProgramData\ClaudeSetup5'
+    Assert-PlainPath $tools
+    $arch = Get-OsArch
+    if ($arch -notin 'x64','arm64') { throw "不支持的来宾架构 $arch。" }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $nodeDir = Join-Path $tools 'nodejs'
+    $uvDir = Join-Path $tools 'uv'
+    $nodeExe = Join-Path $nodeDir 'node.exe'
+    $uvx = Join-Path $uvDir 'uvx.exe'
+    if (!(Test-Path -LiteralPath $nodeExe -PathType Leaf)) {
+        $v = '26.15.1'
+        $sha = if ($arch -eq 'arm64') { '41319cc1ed09ff2ec785fcc23343867d03e9479c5ebed3546a7fa50fb220729a' } else { 'd2547f11d5f9b9d227c73ae32ce7c47ea9acfdf1fe77421268909c5e0c37de1e' }
+        Write-Info "来宾未找到 Node.js，正在下载 Node.js $v（$arch）。"
+        Install-GuestToolZip -Name 'nodejs' -Url "https://nodejs.org/dist/v$v/node-v$v-win-$arch.zip" -Sha256 $sha -SubDir "node-v$v-win-$arch" -CheckFile 'npx.cmd'
+    }
+    if (!(Test-Path -LiteralPath $uvx -PathType Leaf)) {
+        $v = '0.14.0'
+        $file = if ($arch -eq 'arm64') { 'uv-aarch64-pc-windows-msvc.zip' } else { 'uv-x86_64-pc-windows-msvc.zip' }
+        $sha = if ($arch -eq 'arm64') { '8499027486706f43a068b484e8ff22cc2eafe84d9207da46de848832544ff404' } else { '4599e5fcab7f4eb1c1524c2ead0a95f825971b5d32015cdc22477193b4b7e27f' }
+        Write-Info "来宾未找到 uv，正在下载 uv $v（$arch）。"
+        Install-GuestToolZip -Name 'uv' -Url "https://github.com/astral-sh/uv/releases/download/$v/$file" -Sha256 $sha -CheckFile 'uvx.exe'
+    }
+    if (!(Test-Path -LiteralPath $nodeExe -PathType Leaf) -or !(Test-Path -LiteralPath $uvx -PathType Leaf)) { throw 'Node.js 或 uv 未安装成功，请查看上方输出。' }
+    Install-GuestDesktopCommander $nodeDir
+    $dcMain = Join-Path $tools 'desktop-commander\node_modules\@wonderwhy-er\desktop-commander\dist\index.js'
+
+    $file = Get-GuestClaudeConfigFile
+    if (!$file) { throw "未找到 $ClaudeProfile 的 Claude Desktop 数据目录。请先在虚拟机里打开过 Claude Desktop，再运行 12。" }
+    Assert-PlainPath (Split-Path -Path $file -Parent)
+    if ((Test-Path -LiteralPath $file -PathType Leaf) -and ([IO.File]::GetAttributes($file) -band 1024)) { throw "配置文件是链接，未修改：$file" }
+
+    $old = $null
+    if (Test-Path -LiteralPath $file -PathType Leaf) { $old = [IO.File]::ReadAllText($file) }
+    $doc = [pscustomobject]@{}
+    if ($old -and $old.Trim()) {
+        try { $doc = ConvertFrom-Json -InputObject $old -ErrorAction Stop }
+        catch { throw "现有 Claude 配置文件不是有效 JSON，未修改：$file" }
+        if ($null -eq $doc) { $doc = [pscustomobject]@{} }
+        elseif ($doc -isnot [pscustomobject]) { throw "现有 Claude 配置文件格式不符，未修改：$file" }
+    }
+    $servers = $doc.PSObject.Properties['mcpServers']
+    if ($servers -and $null -ne $servers.Value -and $servers.Value -isnot [pscustomobject]) { throw '现有 mcpServers 不是对象，未修改。' }
+    if (!$servers -or $null -eq $servers.Value) { $doc | Add-Member -NotePropertyName mcpServers -NotePropertyValue ([pscustomobject]@{}) -Force }
+    $map = $doc.mcpServers
+    $map | Add-Member -NotePropertyName 'desktop-commander' -Force -NotePropertyValue ([pscustomobject]@{
+        command = $nodeExe
+        args    = @($dcMain)
+    })
+    $map | Add-Member -NotePropertyName 'windows-mcp' -Force -NotePropertyValue ([pscustomobject]@{
+        command = $uvx
+        args    = @('windows-mcp','serve','--exclude-tools','PowerShell,Registry,FileSystem')
+    })
+
+    $new = ConvertTo-Json -InputObject $doc -Depth 20
+    $id = [guid]::NewGuid().ToString('N')
+    $tmp = "$file.$id.tmp"
+    try {
+        [IO.File]::WriteAllText($tmp,$new,[Text.UTF8Encoding]::new($false))
+        if (Test-Path -LiteralPath $file -PathType Leaf) {
+            $bak = "$file.$id.bak"
+            [IO.File]::Replace($tmp,$file,$bak)
+            Write-Info "原配置已备份（含敏感信息） $bak"
+        } else { [IO.File]::Move($tmp,$file) }
+    } finally { if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) } }
+    $check = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($file))
+    $dc = $check.mcpServers.'desktop-commander'
+    $wm = $check.mcpServers.'windows-mcp'
+    if (!$dc -or !$wm -or $dc.command -ne $nodeExe -or $wm.command -ne $uvx -or
+        (@($dc.args) -join ' ') -cne $dcMain -or
+        (@($wm.args) -join ' ') -cne 'windows-mcp serve --exclude-tools PowerShell,Registry,FileSystem') { throw 'MCP 配置写后校验失败，请核对上述备份。' }
+    Write-Ok "已写入 $file"
+    Write-Ok '已开启 Desktop Commander 与 Windows-MCP（已排除 PowerShell、Registry、FileSystem）。'
+    Write-Note '请在虚拟机桌面重新打开 Claude Desktop，再用 12 → 2 测试是否生效。'
+    return 'CS5-MCP-ON'
+}
+# 读取一行 JSON-RPC 消息，直到出现指定 id 的响应；超时或进程退出返回 $null。
+function Read-McpJsonLine($Process,[int]$TimeoutSec,[int]$Id) {
+    $deadline = [datetime]::UtcNow.AddSeconds($TimeoutSec)
+    $task = $Process.StandardOutput.ReadLineAsync()   # 整个等待期间只挂一个读取任务，避免超时后重复挂起导致行被抢走
+    while ([datetime]::UtcNow -lt $deadline) {
+        $ms = [int]([math]::Max(1,[math]::Min(10000,($deadline - [datetime]::UtcNow).TotalMilliseconds)))
+        if (!$task.Wait($ms)) { if ($Process.HasExited) { return $null }; continue }
+        $line = $task.Result
+        if ($null -eq $line) { return $null }
+        if ($line.Trim()) {
+            $msg = $null
+            try { $msg = ConvertFrom-Json -InputObject $line -ErrorAction Stop } catch { $msg = $null }
+            if ($null -ne $msg -and $msg.PSObject.Properties['id'] -and [string]$msg.id -eq [string]$Id) { return $msg }
+        }
+        $task = $Process.StandardOutput.ReadLineAsync()
+    }
+    return $null
+}
+# 向 MCP stdio 服务器发送 initialize 与 tools/list，返回工具名；只用于来宾内的 12 → 2 测试。
+function Invoke-McpStdioProbe([string]$Exe,[string[]]$ArgList,[int]$TimeoutSec=60) {
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $Exe
+    $psi.Arguments = (($ArgList | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }) -join ' ')
+    $psi.UseShellExecute = $false
+    $psi.RedirectStandardInput = $true
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    $psi.CreateNoWindow = $true
+    $psi.StandardOutputEncoding = [Text.Encoding]::UTF8
+    $psi.StandardErrorEncoding = [Text.Encoding]::UTF8
+    $p = $null
+    try {
+        $p = [Diagnostics.Process]::Start($psi)
+        [void]$p.StandardError.ReadToEndAsync()
+        $p.StandardInput.WriteLine('{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ClaudeSetupTest","version":"1"}}}')
+        $p.StandardInput.Flush()
+        $got = Read-McpJsonLine $p $TimeoutSec 1
+        if ($null -eq $got) { return [pscustomobject]@{ Ok=$false; Tools=@(); Error='等待 initialize 响应超时' } }
+        if ($got.error) { return [pscustomobject]@{ Ok=$false; Tools=@(); Error=('initialize 返回错误：' + [string]$got.error.message) } }
+        $p.StandardInput.WriteLine('{"jsonrpc":"2.0","method":"notifications/initialized"}')
+        $p.StandardInput.WriteLine('{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}')
+        $p.StandardInput.Flush()
+        $got = Read-McpJsonLine $p $TimeoutSec 2
+        if ($null -eq $got) { return [pscustomobject]@{ Ok=$false; Tools=@(); Error='等待 tools/list 响应超时' } }
+        if ($got.error) { return [pscustomobject]@{ Ok=$false; Tools=@(); Error=('tools/list 返回错误：' + [string]$got.error.message) } }
+        $names = @($got.result.tools | ForEach-Object { [string]$_.name })
+        return [pscustomobject]@{ Ok=$true; Tools=$names; Error='' }
+    } catch {
+        return [pscustomobject]@{ Ok=$false; Tools=@(); Error=$_.Exception.Message }
+    } finally {
+        if ($p) { try { $p.Kill() } catch { }; try { $p.Dispose() } catch { } }
+    }
+}
+# 12 → 2 来宾侧。检查配置文件与组件，并向两个 MCP 服务器各做一次 initialize / tools/list 握手。
+function Test-GuestWindowsMcpInGuest {
+    if (!$Guest) { throw '仅用于来宾。' }
+    if (-not ([Environment]::UserInteractive -and ((Get-Process -Id $PID).SessionId -gt 0))) {
+        # PowerShell Direct 的会话没有交互桌面，windows-mcp 无法在其中启动；改在已登录桌面运行并读回结果。
+        $resultFile = Join-Path $env:LOCALAPPDATA 'ClaudeSetup5\mcp-check.txt'
+        Remove-Item -LiteralPath $resultFile -Force -ErrorAction SilentlyContinue
+        try { Invoke-GuestDriveTask -Mode GuestMcpCheckUI }
+        catch { Write-Note ('无法在来宾桌面运行测试：' + $_.Exception.Message); return 'CS5-MCP-FAIL' }
+        if (!(Test-Path -LiteralPath $resultFile -PathType Leaf)) { Write-Note '来宾桌面未返回测试结果，请确认虚拟机桌面已登录后再试。'; return 'CS5-MCP-FAIL' }
+        $lines = @([IO.File]::ReadAllLines($resultFile))
+        Remove-Item -LiteralPath $resultFile -Force -ErrorAction SilentlyContinue
+        $code = ''
+        foreach ($l in $lines) {
+            $t = ([string]$l).Trim()
+            if ($t -match '^CS5-MCP-(OK|OFF|FAIL)$') { $code = $t; continue }
+            if ($t) { Write-Info $t }
+        }
+        if ($code -cnotin 'CS5-MCP-OK','CS5-MCP-OFF') { $code = 'CS5-MCP-FAIL' }
+        return $code
+    }
+    $tools = 'C:\ProgramData\ClaudeSetup5'
+    $file = Get-GuestClaudeConfigFile
+    if (!$file -or !(Test-Path -LiteralPath $file -PathType Leaf)) { Write-Note '未找到 claude_desktop_config.json，尚未开启 Windows-MCP。'; return 'CS5-MCP-OFF' }
+    $nodeExe = Join-Path $tools 'nodejs\node.exe'
+    $dcMain = Join-Path $tools 'desktop-commander\node_modules\@wonderwhy-er\desktop-commander\dist\index.js'
+    $uvx = Join-Path $tools 'uv\uvx.exe'
+    $wmArgs = 'windows-mcp serve --exclude-tools PowerShell,Registry,FileSystem'
+    $ok = $true
+    $cfg = $null
+    try { $cfg = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($file)) -ErrorAction Stop }
+    catch { Write-Note "配置文件不是有效 JSON：$file"; return 'CS5-MCP-FAIL' }
+    $dc = $cfg.mcpServers.'desktop-commander'
+    $wm = $cfg.mcpServers.'windows-mcp'
+    if (!$dc -or !$wm) { Write-Note "配置缺少 desktop-commander 或 windows-mcp：$file"; return 'CS5-MCP-FAIL' }
+    if ($dc.command -ne $nodeExe -or (@($dc.args) -join ' ') -cne $dcMain) { $ok=$false; Write-Note 'Desktop Commander 配置没指向预装版本（可能仍是旧的 npx 配置），请重新运行 12 → 1。' }
+    if ($wm.command -ne $uvx -or (@($wm.args) -join ' ') -cne $wmArgs) { $ok=$false; Write-Note 'Windows-MCP 配置与预期不一致，请重新运行 12 → 1。' }
+    if (!(Test-Path -LiteralPath $nodeExe -PathType Leaf)) { $ok=$false; Write-Note "缺少 $nodeExe" }
+    if (!(Test-Path -LiteralPath $dcMain -PathType Leaf)) { $ok=$false; Write-Note '未安装 Desktop Commander（缺少入口文件），请重新运行 12 → 1。' }
+    if (!(Test-Path -LiteralPath $uvx -PathType Leaf)) { $ok=$false; Write-Note "缺少 $uvx" }
+    if (!$ok) { return 'CS5-MCP-FAIL' }
+    Write-Ok "配置文件：$file"
+    if (@(Get-Process -Name 'claude' -ErrorAction SilentlyContinue).Count) {
+        try {
+            # 测试在普通用户会话中运行，用 CIM 读取进程路径，避免跨完整性级别读取 Process.Path 失败。
+            $live = @(Get-CimInstance Win32_Process -Filter "Name='node.exe' OR Name='uvx.exe'" -ErrorAction Stop | Where-Object { $_.ExecutablePath -and (Test-IsUnder $_.ExecutablePath $tools) })
+            if ($live.Count -gt 0) { Write-Ok ('Claude 正在运行，已看到 {0} 个由本目录启动的 MCP 进程。' -f $live.Count) }
+            else { $ok=$false; Write-Note 'Claude 正在运行，但没有看到本目录启动的 MCP 进程。请完全退出后重新打开 Claude Desktop。' }
+        } catch { Write-Note ('无法枚举 MCP 进程：' + $_.Exception.Message) }
+    }
+    $p = Invoke-McpStdioProbe $nodeExe @($dcMain) 60
+    if (!$p.Ok) { $ok=$false; Write-Note ("Desktop Commander 握手失败：" + $p.Error) }
+    else { Write-Ok ("Desktop Commander 握手成功，{0} 个工具。" -f @($p.Tools).Count) }
+    $p = Invoke-McpStdioProbe $uvx @('windows-mcp','serve','--exclude-tools','PowerShell,Registry,FileSystem') 120
+    if (!$p.Ok) { $ok=$false; Write-Note ("Windows-MCP 握手失败：" + $p.Error) }
+    else {
+        $names = @($p.Tools)
+        $missing = @(@('Screenshot','Snapshot','Click','Type') | Where-Object { $names -notcontains $_ })
+        $leaked = @(@('PowerShell','Registry','FileSystem') | Where-Object { $names -contains $_ })
+        if ($missing.Count -gt 0) { $ok=$false; Write-Note ('Windows-MCP 缺少工具：' + ($missing -join '、')) }
+        if ($leaked.Count -gt 0) { $ok=$false; Write-Note ('Windows-MCP 没有按裁剪配置排除：' + ($leaked -join '、')) }
+        if ($missing.Count -eq 0 -and $leaked.Count -eq 0) { Write-Ok ("Windows-MCP 握手成功，{0} 个工具（已排除 PowerShell、Registry、FileSystem）。" -f $names.Count) }
+    }
+    if (!$ok) { return 'CS5-MCP-FAIL' }
+    Write-Ok '检测通过。若 Claude 正在运行，可在 设置 → 插件 中看到 desktop-commander 与 windows-mcp。'
+    return 'CS5-MCP-OK'
 }
 # 8 → 3。先删除虚拟机，再清理本机。两步各自列出清单并要求确认码，虚拟机未删除时不继续。
 function Invoke-FullUninstall {
@@ -11998,7 +12354,8 @@ function Get-MainMenu {
         New-Item -ItemType Directory -Path $LogDir -Force | Out-Null
         Start-Process -FilePath 'explorer.exe' -ArgumentList ('"{0}"' -f $LogDir)
     }}
-    $menu[[string]($menu.Count+1)]=@{Label='更新测试密钥';Run={ Resolve-ApiKey -ForcePrompt }}
+    if ($Guest) { $menu[[string]($menu.Count+1)]=@{Label='更新测试密钥';Run={ Resolve-ApiKey -ForcePrompt }} }
+    else { $menu[[string]($menu.Count+1)]=@{Label='开启Windows-MCP';Run={ Invoke-WindowsMcpMenu }} }
     return $menu
 }
 
@@ -13835,9 +14192,27 @@ if ($Action -eq 'CoworkUI') {
     }
 }
 
+# 来宾桌面上的 Windows-MCP 测试：由来宾内 Invoke-GuestDriveTask 以当前登录用户启动（不需要管理员），
+# 执行后把明细和状态码写入文件，供 PowerShell Direct 会话读回。
+if ($Action -eq 'GuestMcpCheckUI') {
+    $resultFile = Join-Path $env:LOCALAPPDATA 'ClaudeSetup5\mcp-check.txt'
+    $lines = New-Object System.Collections.Generic.List[string]
+    try {
+        foreach ($x in @(& { Test-GuestWindowsMcpInGuest } *>&1)) {
+            if ($null -eq $x) { continue }
+            if ($x -is [System.Management.Automation.InformationRecord]) { $t = [string]$x.MessageData } else { $t = [string]$x }
+            if ($t) { $lines.Add($t) }
+        }
+    } catch { $lines.Add(('测试出错：' + $_.Exception.Message)) }
+    try {
+        [void][IO.Directory]::CreateDirectory((Split-Path -Parent $resultFile))
+        [IO.File]::WriteAllText($resultFile, ($lines -join "`r`n"), [Text.UTF8Encoding]::new($false))
+    } catch { }
+    exit 0
+}
 # 由主机同步调用，沿用已验证的来宾用户和主机输入输出。勿在来宾启动第二份转录。
-if ($Action -in 'GuestSetupMenu','GuestTestMenu','GuestCowork','GuestUninstall') {
-    if (!$Guest -or !(Test-IsAdmin) -or (Test-NeedsHostSwitch)) { throw '请从主机菜单 2、3、4 或 8 选择虚拟机。' }
+if ($Action -in 'GuestSetupMenu','GuestTestMenu','GuestCowork','GuestUninstall','GuestMcp','GuestMcpCheck') {
+    if (!$Guest -or !(Test-IsAdmin) -or (Test-NeedsHostSwitch)) { throw '请从主机菜单 2、3、4、8 或 12 选择虚拟机。' }
     Assert-SameUser
     Assert-LocalInput $PSCommandPath
     Assert-PlainPath $LogDir
@@ -13852,6 +14227,8 @@ if ($Action -in 'GuestSetupMenu','GuestTestMenu','GuestCowork','GuestUninstall')
             Invoke-DesktopUninstall -Deep
             if ($script:CleanDone) { 'CS5-CLEANED' }
         }
+        elseif ($Action -eq 'GuestMcp') { Invoke-GuestWindowsMcp }
+        elseif ($Action -eq 'GuestMcpCheck') { Test-GuestWindowsMcpInGuest }
         else { Invoke-GatewayMenuTarget $Action }
     } finally { $script:InitialKey=$null; $script:SessionKey=$null }
     return
